@@ -10,6 +10,8 @@ export class LogoPainter extends Component {
   #windowIconTimer = null;
   // Last theme logo sent to the desktop window, read by the smoke tests.
   windowIconSent = '';
+  // Logo drawn in the sidebar brand; the static app logo until the first workspace load.
+  brand = { source: 'app-logo.svg', alt: Common.APP_NAME };
 
   themedLogo(theme) {
     const key = [theme.background, theme.surface, theme.text, theme.accent].join();
@@ -26,8 +28,7 @@ export class LogoPainter extends Component {
       this.#brandKey = key;
       const icon = this.$('link[rel="icon"]');
       if (icon) { icon.type = custom ? 'image/png' : 'image/svg+xml'; icon.href = source; }
-      this.$('.brand-icon').innerHTML = `<img src="${source}" alt="${this.esc(alt)}">`;
-      this.$('.brand-icon').classList.add('has-logo');
+      this.brand = { source, alt };
     }
     this.#scheduleWindowIcon(theme);
   }

@@ -1,4 +1,4 @@
-// Top bar and sidebar buttons and global keyboard shortcuts.
+// Actions of the top bar and sidebar buttons and the global keyboard shortcuts.
 import { Component } from '../core/Component.js';
 
 export class Toolbar extends Component {
@@ -10,15 +10,13 @@ export class Toolbar extends Component {
     await this.workspaceApi.browserAccess('open', this.state.activeOrganizationId);
     if (!this.browserMode()) this.app.notifier.notify("Organization opened in the default browser.");
   }
+  openSettings = () => { this.state.view = 4; this.app.shell.render(); };
+  openGlobalSearch = this.app.notifier.action(() => this.app.settings.withSavedSettings(this.app.globalSearch.openGlobalSearch));
+  undo = this.app.notifier.action(() => this.app.history.changeHistory('undo'));
+  redo = this.app.notifier.action(() => this.app.history.changeHistory('redo'));
+  openBrowser = this.app.notifier.action(() => this.openBrowserAccess());
+  openDataFolder = this.app.notifier.action(() => this.workspaceApi.openDataFolder());
   install() {
-    this.$('#settings-button').onclick = () => { this.state.view = 4; this.app.shell.render(); };
-    this.$('#guide-button').onclick = this.app.guide.openGuide;
-    this.$('#sidebar-toggle').onclick = this.app.sidebar.toggleSidebar;
-    this.$('#folder-button').onclick = this.app.notifier.action(() => this.workspaceApi.openDataFolder());
-    this.$('#open-browser').onclick = this.app.notifier.action(this.openBrowserAccess);
-    this.$('#global-search').onclick = this.app.notifier.action(() => this.app.settings.withSavedSettings(this.app.globalSearch.openGlobalSearch));
-    this.$('#undo-button').onclick = this.app.notifier.action(() => this.app.history.changeHistory('undo'));
-    this.$('#redo-button').onclick = this.app.notifier.action(() => this.app.history.changeHistory('redo'));
     this.$('#modal').addEventListener('close', () => {
       if (!this.state.renderAfterModal || !this.state.data) return;
       this.state.renderAfterModal = false;
@@ -28,7 +26,7 @@ export class Toolbar extends Component {
       if (this.$('#form-designer')?.open) return;
       const command = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
       if (e.key === 'F1' && !command && !e.altKey && !this.$('#modal').open && this.state.data) { e.preventDefault(); this.app.guide.openGuide(); return; }
-      if (command && key === 'k' && !this.$('#modal').open && this.state.data) { e.preventDefault(); this.app.notifier.action(() => this.app.settings.withSavedSettings(this.app.globalSearch.openGlobalSearch))(); return; }
+      if (command && key === 'k' && !this.$('#modal').open && this.state.data) { e.preventDefault(); this.openGlobalSearch(); return; }
       // Rich text keeps Ctrl+B for bold.
       if (command && key === 'b' && !e.shiftKey && !e.altKey && !this.$('#modal').open && !e.target.isContentEditable) { e.preventDefault(); if (!e.repeat) this.app.sidebar.toggleSidebar(); return; }
       const editing = e.target.closest?.('input, select, textarea, [contenteditable="true"]');

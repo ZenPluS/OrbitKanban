@@ -58,12 +58,14 @@ import { ThemeSettings } from './settings/ThemeSettings.js';
 import { PackSettings } from './settings/PackSettings.js';
 import { Toolbar } from './layout/Toolbar.js';
 import { SmokeTests } from './diagnostics/SmokeTests.js';
+import { ViewRoot } from './view/ViewRoot.js';
 
 export class App extends Component {
   constructor() {
     super();
     this.app = this;
     this.state = new AppState();
+    this.view = new ViewRoot(this);
     this.packs = new PackSettings(this);
     this.richText = new RichText(this);
     this.notifier = new Notifier(this);
@@ -135,14 +137,15 @@ export class App extends Component {
         this.updates.adoptUpdateState(await this.workspaceApi.updates());
       }
     } catch (error) {
-      this.$('#content').innerHTML = this.ui`<section class="fatal-error"><h1>Cannot open the workspace</h1><p>${this.esc(this.t(error.message))}</p><p>Check folder write permissions and preserve the existing archive before making changes.</p><button class="button" id="retry-load">Retry</button></section>`;
-      this.$('#retry-load').onclick = this.boot;
+      this.shell.showFatalError(error.message);
       this.notifier.notify(error.message, true);
     } finally {
       window.workspace?.ready?.();
     }
   }
   start() {
+    this.view.mount(document.getElementById('app-root'));
+    this.notifier.install();
     this.presenter.install();
     this.tagMenu.install();
     this.colorPicker.install();

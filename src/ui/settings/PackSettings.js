@@ -24,9 +24,12 @@ export class PackSettings extends Component {
   preview(settings) {
     if (!this.catalog.sources.length) return;
     if (this.#renderedIcons === this.#iconKey && this.#renderedSelection === (settings.iconPack || 'default')) return;
-    const available = IconLibrary.configure(this.catalog, settings.iconPack || 'default', document);
+    const available = IconLibrary.configure(this.catalog, settings.iconPack || 'default');
     this.#renderedIcons = this.#iconKey;
     this.#renderedSelection = settings.iconPack || 'default';
+    // Markup icons are replaced in place; components draw theirs again with the new pack.
+    IconLibrary.repaint(document, this.app.view.owns);
+    this.app.view.update();
     if (!available && this.#unavailable !== settings.iconPack) {
       this.#unavailable = settings.iconPack;
       this.app.notifier.notify("The selected icon pack is unavailable. Default icons are used until its repository is refreshed.", true);

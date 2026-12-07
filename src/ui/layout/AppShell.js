@@ -1,6 +1,7 @@
 // Renders the current view and the chrome, and adopts workspace snapshots and remote changes.
 import { Component } from '../core/Component.js';
-import { ArchiveValidator, ColumnFilters, ColumnLayout, ColumnSchema, Common, NavigationSections, Typography } from '../shared.js';
+import { ArchiveValidator, ColumnFilters, ColumnLayout, ColumnSchema, Common, Typography } from '../shared.js';
+import { CONTENT_VIEWS } from './ContentViews.js';
 
 export class AppShell extends Component {
   constructor(app) {
@@ -19,9 +20,11 @@ export class AppShell extends Component {
     this.app.fontSettings.paintFontFamily(this.state.data.settings.fontFamily);
     const organization = this.state.organizations.find(o => o.id === this.state.activeOrganizationId);
     document.title = this.browserMode() ? `${organization.name} · ${Common.APP_NAME}` : Common.APP_NAME;
-    this.$('#brand-name').textContent = Common.APP_NAME;
     this.app.logoPainter.paintLogo(theme, organization);
   }
+  // Page drawn in #content; views without a component are still written as markup by their controllers.
+  contentView = null;
+  #legacyContent = false;
   render() {
     this.app.pinnedColumns.disconnect();
     this.app.colorPicker.closeColorPicker();
@@ -31,23 +34,15 @@ export class AppShell extends Component {
     const content = this.$('#content'), nextView = ['tasks', 'issues', 'milestones', 'kanban', 'settings', 'guide', 'views', 'groups', 'todos'][this.state.view];
     if (content.dataset.workspaceView !== nextView) content.scrollTop = 0;
     content.dataset.workspaceView = nextView;
+    this.state.bootError = '';
+    const View = CONTENT_VIEWS[this.state.view];
+    if (View && this.#legacyContent) content.textContent = '';
+    this.#legacyContent = !View;
+    this.contentView = this.state.view;
     this.#applyTheme();
-    this.renderChrome();
-    const duplicates = this.app.taskFilter.duplicatesOf(), alerts = [duplicates.tasks.size, duplicates.issues.size];
-    const alert = i => {
-      if (!alerts[i]) return '';
-      const label = this.app.transfer.fillText(i ? "{0} associations with a duplicate incident" : "{0} tasks with a duplicate incident", alerts[i]);
-      return `<span class="nav-alert" title="${this.esc(label)}"><span aria-hidden="true">${alerts[i]}</span><span class="sr-only">${this.esc(label)}</span></span>`;
-    };
-    const current = this.app.sections.current();
-    this.$('#navigation').innerHTML = this.app.sections.list().map(section => {
-      const { id, name } = section, i = NavigationSections.typeIndex(section.type);
-      return `<button class="nav-button ${current?.id === id ? 'active' : ''}" data-view="${i}" data-section="${this.esc(id)}"${this.app.sidebar.sidebarCollapsed ? ` title="${this.esc(name)}"` : ''}><span class="nav-icon">${this.app.sections.iconOf(section.type)}${alert(i)}</span><span class="nav-label">${this.esc(name)}</span>${i === 0 ? `<span class="nav-count">${this.app.sections.taskCount(section)}</span>` : ''}</button>`;
-    }).join('');
-    document.querySelectorAll('#navigation [data-section]').forEach(button => button.onclick = this.app.notifier.action(() => this.app.sections.open(button.dataset.section)));
-    this.$('#settings-button').classList.toggle('active', this.state.view === 4);
-    this.$('#guide-button').classList.toggle('active', this.state.view === 5);
-    this.$('#current-tab').textContent = this.state.view === 4 ? this.t("Settings") : this.state.view === 5 ? this.term("Guide") : this.app.sections.title(this.app.sections.typeOf(this.state.view));
+    this.#prepareChrome();
+    this.app.view.update();
+    if (View) return;
     if (this.state.view === 0) this.app.taskList.renderTasks();
     if (this.state.view === 1) this.app.issues.renderIssues();
     if (this.state.view === 2) this.app.milestones.renderMilestones();
@@ -57,6 +52,13 @@ export class AppShell extends Component {
     if (this.state.view === 6) this.app.viewsPage.renderViews();
     if (this.state.view === 7) this.app.groupsPage.renderGroups();
     if (this.state.view === 8) this.app.todoPage.render();
+  }
+  // Shown instead of the views; React owns #content again, so markup left by a view is removed first.
+  showFatalError(message) {
+    if (this.#legacyContent) { this.$('#content').textContent = ''; this.#legacyContent = false; }
+    this.contentView = null;
+    this.state.bootError = message;
+    this.app.view.update();
   }
   adoptSnapshot(snapshot) {
     this.app.packs.adopt(snapshot.appearance, snapshot.data.settings);
@@ -83,35 +85,15 @@ export class AppShell extends Component {
     this.state.browserUrl = snapshot.browserUrl ?? this.state.browserUrl;
     this.state.adoptions++;
   }
-  renderChrome() {
+  // A redraw shows the connection state again instead of the result of the last save, like the first load.
+  #prepareChrome() {
     document.documentElement.lang = this.state.data.settings.language;
-    this.$('.brand small').textContent = this.t("YOUR PERSONAL WORKSPACE");
-    this.$('.workspace-label').innerHTML = this.ui`WORKSPACE <span>LOCAL</span>`;
-    this.$('#settings-button').innerHTML = this.ui`<span class="nav-icon">${this.ico('settings')}</span><span class="nav-label">Settings</span>`;
-    this.$('#guide-button').innerHTML = `<span class="nav-icon">${this.ico('book')}</span><span class="nav-label">${this.esc(this.term("Guide"))}</span>`;
-    this.$('#guide-button').title = this.term("Open the guide (F1)");
-    this.$('.local-card strong').textContent = this.t("Only on your device");
-    this.$('.local-card small').textContent = this.t("Your data. Always with you.");
-    this.$('footer>span').innerHTML = this.ui`<i class="connection-dot"></i> No cloud. No account. Everything under control.`;
-    this.$('#folder-button').innerHTML = `${this.ico('folder')}<span>${this.esc(this.t("Open data folder"))}</span>`;
-    this.$('#global-search-label').textContent = this.t("Search");
-    this.$('#global-search').title = this.t("Search OrbitKanban (Ctrl+K)");
-    this.#renderConnectionStatus();
-    this.$('#navigation').setAttribute('aria-label', this.t("Main views"));
-    this.$('.organization-switcher label').textContent = this.t("Organization");
-    this.$('#manage-organizations').textContent = this.t("Manage organizations");
-    this.$('#organization-select').innerHTML = this.state.organizations.map(o => `<option value="${this.esc(o.id)}" ${o.id === this.state.activeOrganizationId ? 'selected' : ''}>${this.esc(o.name)}</option>`).join('');
-    this.$('#open-browser').innerHTML = `${this.ico('globe')}<span class="nav-label">${this.esc(this.t(this.browserMode() ? "Open in new tab" : "Open in browser"))}</span>`;
-    this.$('#open-browser').disabled = !this.state.browserUrl;
-    this.$('.version').innerHTML = `${this.browserMode() ? 'BROWSER' : 'PORTABLE'} EDITION <span id="app-version">${this.esc(this.state.appVersion ? `v${this.state.appVersion}` : '')}</span>`;
     this.app.sidebar.applySidebar();
-    this.app.history.updateHistoryButtons();
-    this.app.updates.drawUpdateNotice();
+    this.state.saveStatus = '';
   }
-  #renderConnectionStatus() {
-    const status = this.$('#save-status');
-    status.classList.toggle('offline', !this.state.online);
-    status.innerHTML = !this.state.online ? this.ui`<i class="connection-dot"></i> App not reachable` : this.browserMode() ? this.ui`<i class="connection-dot"></i> Synced with the app` : this.ui`<i class="connection-dot"></i> Local archive`;
+  renderChrome() {
+    this.#prepareChrome();
+    this.app.view.refresh('chrome', 'topbar');
   }
   #sameOrganizations(list) {
     return list.length === this.state.organizations.length && list.every((o, i) => this.state.organizations[i].id === o.id && this.state.organizations[i].name === o.name);
@@ -189,7 +171,8 @@ export class AppShell extends Component {
     this.workspaceApi.onChange?.(this.onWorkspaceChange);
     this.workspaceApi.onConnection?.(value => {
       this.state.online = value;
-      this.#renderConnectionStatus();
+      this.state.saveStatus = '';
+      this.app.view.refresh('topbar');
       if (!value) { this.app.notifier.notify("OrbitKanban is not reachable: reopen the app on the PC and reload the page.", true); return; }
       this.app.notifier.notify("Connection restored.");
       this.state.pendingChange = { forced: true };

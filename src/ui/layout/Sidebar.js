@@ -11,23 +11,10 @@ export class Sidebar extends Component {
   sidebarCollapsed = (() => { try { return localStorage.getItem(this.#SIDEBAR_COLLAPSED_KEY) === '1'; } catch { return false; } })();
   sidebarReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   sidebarAnimations = [];
+  // The sidebar components read the collapsed state; the page classes move the layout.
   applySidebar() {
-    const toggle = this.$('#sidebar-toggle'), select = this.$('#organization-select');
-    const right = this.state.data.settings.sidebarPosition === 'right';
     document.documentElement.classList.toggle('sidebar-collapsed', this.sidebarCollapsed);
-    document.documentElement.classList.toggle('sidebar-right', right);
-    const toolbar = this.$(right ? '.topbar-right' : '.topbar-left');
-    if (toggle.parentElement !== toolbar) {
-      if (right) toolbar.append(toggle); else toolbar.prepend(toggle);
-    }
-    toggle.setAttribute('aria-expanded', String(!this.sidebarCollapsed));
-    toggle.setAttribute('aria-label', this.t("Sidebar"));
-    toggle.title = this.t(this.sidebarCollapsed ? "Expand the sidebar (Ctrl+B)" : "Collapse the sidebar (Ctrl+B)");
-    // In the column the names are hidden, so they become tooltips.
-    for (const button of document.querySelectorAll('#navigation .nav-button, #settings-button, #open-browser')) {
-      if (this.sidebarCollapsed) button.title = button.querySelector('.nav-label').textContent; else button.removeAttribute('title');
-    }
-    if (this.sidebarCollapsed) select.title = this.app.transfer.fillText("Organization: {0}", select.selectedOptions[0]?.textContent ?? ''); else select.removeAttribute('title');
+    document.documentElement.classList.toggle('sidebar-right', this.state.data.settings.sidebarPosition === 'right');
   }
   toggleSidebar() {
     const focused = document.activeElement;
@@ -41,6 +28,7 @@ export class Sidebar extends Component {
     this.app.tagMenu.closeTagMenu(focusIn('#tag-menu'));
     this.app.rowMarks.closeMarkMenu(focusIn('#mark-menu'));
     this.applySidebar();
+    this.app.view.refresh('chrome');
     const nextLeft = main.getBoundingClientRect().left;
     if (!this.sidebarReducedMotion.matches) {
       // Reflow once; the desktop title bar stays fixed while the sidebar remains clipped.

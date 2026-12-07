@@ -12,18 +12,16 @@ export class ChangeHistory extends Component {
     else { this.state.undoHistory.clear(); this.state.redoHistory.clear(); }
     this.updateHistoryButtons();
   }
-  updateHistoryButtons() {
-    const undo = this.$('#undo-button'), redo = this.$('#redo-button');
-    if (!undo || !redo) return;
-    const pendingSettings = this.app.shell.settingsDraftPending();
-    const canUndo = Boolean(this.state.undoHistory.get(this.state.activeOrganizationId)?.length) && !this.state.saving && !this.state.organizationBusy && !pendingSettings;
-    const canRedo = Boolean(this.state.redoHistory.get(this.state.activeOrganizationId)?.length) && !this.state.saving && !this.state.organizationBusy && !pendingSettings;
-    undo.disabled = !canUndo;
-    redo.disabled = !canRedo;
-    undo.title = this.t("Undo (Ctrl+Z)");
-    redo.title = this.t("Redo (Ctrl+Y)");
-    undo.setAttribute('aria-label', undo.title);
-    redo.setAttribute('aria-label', redo.title);
+  // Undo and redo wait while a save, an organization change or an unsaved settings draft is pending.
+  availability() {
+    if (!this.state.data) return { undo: false, redo: false };
+    const blocked = this.state.saving || this.state.organizationBusy || this.app.shell.settingsDraftPending(), id = this.state.activeOrganizationId;
+    return { undo: !blocked && Boolean(this.state.undoHistory.get(id)?.length), redo: !blocked && Boolean(this.state.redoHistory.get(id)?.length) };
+  }
+  updateHistoryButtons() { this.app.view.refresh('topbar'); }
+  #showSaveStatus(status) {
+    this.state.saveStatus = status;
+    this.updateHistoryButtons();
   }
   #recordHistory(organizationId, before, after) {
     if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -48,15 +46,14 @@ export class ChangeHistory extends Component {
     }
     const organizationId = this.state.activeOrganizationId;
     this.state.saving = true;
-    this.updateHistoryButtons();
-    this.$('#save-status').textContent = this.t("Saving…");
+    this.#showSaveStatus('saving');
     try {
       const snapshot = await this.workspaceApi.save(structuredClone(direction === 'undo' ? entry.before : entry.after), organizationId, undefined, this.state.revision);
       this.app.shell.adoptSnapshot(snapshot);
       source.pop();
       targetStack.push(entry);
       if (targetStack.length > this.state.HISTORY_LIMIT) targetStack.splice(0, targetStack.length - this.state.HISTORY_LIMIT);
-      this.$('#save-status').innerHTML = this.ui`<i class="connection-dot"></i> Everything saved locally`;
+      this.#showSaveStatus('saved');
       this.app.shell.rerenderPreservingView();
       this.app.notifier.notify(direction === 'undo' ? "Change undone." : "Change redone.");
     } catch (error) {
@@ -67,7 +64,7 @@ export class ChangeHistory extends Component {
         this.app.notifier.notify("The data changed in another window; undo and redo have been cleared.", true);
         return;
       }
-      this.$('#save-status').textContent = this.t("Save failed");
+      this.#showSaveStatus('failed');
       throw error;
     } finally {
       this.state.saving = false;
@@ -87,7 +84,7 @@ export class ChangeHistory extends Component {
     let before = structuredClone(this.state.data);
     let next = ArchiveValidator.validateData(build());
     this.state.saving = true;
-    this.$('#save-status').textContent = this.t("Saving…");
+    this.#showSaveStatus('saving');
     try {
       let saved;
       try { saved = await this.workspaceApi.save(next, organizationId, organizationName, this.state.revision); }
@@ -102,9 +99,9 @@ export class ChangeHistory extends Component {
       }
       this.app.shell.adoptSnapshot(saved);
       this.#recordHistory(organizationId, before, saved.data);
-      this.$('#save-status').innerHTML = this.ui`<i class="connection-dot"></i> Everything saved locally`;
+      this.#showSaveStatus('saved');
     } catch (error) {
-      this.$('#save-status').textContent = this.t("Save failed");
+      this.#showSaveStatus('failed');
       if (error.code === 'missing-organization') this.state.pendingChange = { forced: true };
       throw error;
     } finally { this.state.saving = false; this.updateHistoryButtons(); this.app.shell.flushPendingChange(); }

@@ -2,16 +2,27 @@
 import { Component } from '../core/Component.js';
 
 export class ModalDialog extends Component {
-  openModal(html) {
+  // Component drawn by ModalHost; null while the dialog holds markup written by a controller.
+  content = null;
+  #key = 0;
+  openModal(content) {
     this.app.colorPicker.closeColorPicker();
     this.app.tagMenu.closeTagMenu();
-    this.$('#modal-content').innerHTML = html;
+    const host = this.$('#modal-content');
+    if (typeof content === 'string') {
+      if (this.content) { this.content = null; this.app.view.refresh('modal'); }
+      host.innerHTML = content;
+    } else {
+      if (!this.content) host.textContent = '';
+      this.content = { key: ++this.#key, node: content };
+      this.app.view.refresh('modal');
+    }
     if (!this.$('#modal').open) this.$('#modal').showModal();
     document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => this.$('#modal').close());
   }
-  confirmDialog(title, message, callback, afterClose) {
+  confirmDialog(title, message, callback, afterClose, { action = "Confirm", tone = 'danger' } = {}) {
     if (this.$('#modal').open) this.$('#modal').close();
-    this.openModal(this.ui`<div class="modal-heading"><h2>${this.esc(this.t(title))}</h2></div><p class="confirm-message">${this.esc(this.t(message))}</p><div class="modal-actions"><span class="spacer"></span><button class="button" data-close>Cancel</button><button class="button danger" id="confirm-action">Confirm</button></div>`);
+    this.openModal(this.ui`<div class="modal-heading"><h2>${this.esc(this.t(title))}</h2></div><p class="confirm-message">${this.esc(this.t(message))}</p><div class="modal-actions"><span class="spacer"></span><button class="button" data-close>Cancel</button><button class="button ${tone}" id="confirm-action">${this.esc(this.t(action))}</button></div>`);
     const confirm = this.$('#confirm-action');
     confirm.onclick = this.app.notifier.action(async () => {
       if (confirm.disabled) return;

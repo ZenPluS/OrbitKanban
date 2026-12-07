@@ -8,6 +8,7 @@ class IconLibrary {
     rose: ['#ff8fb1', '#e5487f'], green: ['#7ee081', '#22a35a'], slate: ['#a9b6cc', '#5d6b82'], accent: ['#b9a8ff', '#7a63f0']
   };
   static #icons = typeof module !== 'undefined' ? AppearancePacks.validate(require('../../../resources/packs/orbit-icons.json'), 'icons').packs[0].icons : {};
+  static #configured = typeof module !== 'undefined';
   static #LAYER_STYLE = {
     b: () => 'fill:var(--ico-back);fill-opacity:var(--ico-back-op,.38)',
     f: () => 'fill:var(--ico-front)',
@@ -29,16 +30,20 @@ class IconLibrary {
       }
     }
     IconLibrary.#icons = { ...defaults.icons, ...(selected?.icons || {}) };
-    if (documentRef) {
-      documentRef.getElementById('orbit-icon-sprite')?.remove();
-      IconLibrary.install(documentRef);
-      documentRef.querySelectorAll('svg.ico').forEach(svg => {
-        const name = svg.querySelector('use')?.getAttribute('href')?.slice(3);
-        if (name && IconLibrary.#icons[name]) svg.outerHTML = IconLibrary.icon(name, svg.dataset.iconFamily);
-      });
-    }
+    IconLibrary.#configured = true;
+    if (documentRef) IconLibrary.repaint(documentRef);
     return selection === 'default' || Boolean(selected);
   }
+  // Reinstalls the sprite and redraws icons written as markup; icons the interface framework owns are skipped and redrawn by it.
+  static repaint(documentRef, owned = () => false) {
+    documentRef.getElementById('orbit-icon-sprite')?.remove();
+    IconLibrary.install(documentRef);
+    documentRef.querySelectorAll('svg.ico').forEach(svg => {
+      const name = svg.querySelector('use')?.getAttribute('href')?.slice(3);
+      if (name && IconLibrary.#icons[name] && !owned(svg)) svg.outerHTML = IconLibrary.icon(name, svg.dataset.iconFamily);
+    });
+  }
+  static get configured() { return IconLibrary.#configured; }
   static names = () => Object.keys(IconLibrary.#icons);
   static spriteMarkup() {
     const gradients = Object.entries(IconLibrary.#palettes).map(([family, [from, to]]) => `<linearGradient id="ig-${family}" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:var(--ig-${family}-1,${from})"/><stop offset="1" style="stop-color:var(--ig-${family}-2,${to})"/></linearGradient>`).join('');
@@ -51,10 +56,16 @@ class IconLibrary {
     }).join('')}</symbol>`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" id="orbit-icon-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${gradients}</defs>${symbols}</svg>`;
   }
-  static icon(name, family) {
+  // Class and explicit color family of an icon, shared by the markup and the interface components.
+  static iconClass(name, family) {
     const icon = IconLibrary.#icons[name];
     if (!icon) throw new Error(`Unknown icon: ${name}`);
-    return `<svg class="ico ico-${icon.family === 'line' ? 'line' : IconLibrary.#palettes[family] ? family : icon.family}"${IconLibrary.#palettes[family] ? ` data-icon-family="${family}"` : ''} aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
+    const known = Boolean(IconLibrary.#palettes[family]);
+    return { className: `ico ico-${icon.family === 'line' ? 'line' : known ? family : icon.family}`, family: known ? family : undefined };
+  }
+  static icon(name, family) {
+    const { className, family: explicit } = IconLibrary.iconClass(name, family);
+    return `<svg class="${className}"${explicit ? ` data-icon-family="${explicit}"` : ''} aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
   }
   static install(documentRef = document) {
     if (documentRef.getElementById('orbit-icon-sprite')) return;

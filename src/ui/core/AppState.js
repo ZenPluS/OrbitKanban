@@ -7,6 +7,10 @@ export class AppState {
   data; dataFolder; view = 0; sectionId = ''; taskSectionId = ''; taskSectionViewId = ''; search = ''; showHidden = false; duplicatesOnly = false; issueDuplicatesOnly = false; statusFilter = ''; highlightFilter = ''; highlighter = ''; sort = [{ key: 'releaseDate', direction: 'asc' }];
   settingsDraft; settingsBase; saving = false; organizationBusy = false; organizations = []; activeOrganizationId; lastOpenedLink = '';
   revision = ''; appVersion = ''; browserUrl = ''; online = true; refreshing = false; pendingChange = null; renderAfterModal = false; adoptions = 0; subscribed = false;
+  // Top-bar save state of the last change: '', 'saving', 'saved' or 'failed'; a redraw shows the connection again.
+  saveStatus = '';
+  // Message shown instead of the views when the workspace cannot be opened.
+  bootError = '';
   HISTORY_LIMIT = 20; undoHistory = new Map(); redoHistory = new Map();
   activeSavedViewId = ''; backupRequest = 0;
   languageInfo = { revision: '', repositories: [], languages: [], errors: [] };

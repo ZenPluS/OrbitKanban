@@ -3615,10 +3615,12 @@ td .icon-button { width: calc(28px * var(--fs)); height: calc(28px * var(--fs));
   border-right: 0;
   border-left: 1px solid var(--border);
 }
-.sidebar-right body > main {
+.sidebar-right #app-root > main {
   margin-left: 0;
   margin-right: var(--sidebar-width);
 }
+/* The React root takes no box: sidebar, main and dialog stay laid out as children of body. */
+#app-root { display: contents; }
 .custom-titlebar .topbar {
   position: relative;
   z-index: 3;

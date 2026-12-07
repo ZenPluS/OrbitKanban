@@ -5,20 +5,25 @@ export class Notifier extends Component {
   constructor(app) {
     super(app);
     this.notify = this.notify.bind(this);
-    this.$('#modal')?.addEventListener('close', () => {
-      const toast = this.$('#toast');
-      if (toast.parentElement !== document.body) document.body.append(toast);
-    });
   }
   #timeout;
+  // Drawn by ToastHost: an error raised while a dialog is open stays inside it, above the backdrop.
+  toast = { text: '', className: '', inModal: false };
   notify(message, error = false, detail = '') {
-    const toast = this.$('#toast'), modal = this.$('#modal');
-    if (error && modal?.open) modal.append(toast);
-    else if (toast.parentElement !== document.body) document.body.append(toast);
-    toast.textContent = this.t(message) + (detail ? ` ${detail}` : '');
-    toast.className = error ? 'visible error' : 'visible';
+    this.toast = { text: this.t(message) + (detail ? ` ${detail}` : ''), className: error ? 'visible error' : 'visible', inModal: error && Boolean(this.$('#modal')?.open) };
+    this.app.view.refresh('toast');
     clearTimeout(this.#timeout);
-    this.#timeout = setTimeout(() => { toast.className = ''; }, error ? 10000 : 3500);
+    this.#timeout = setTimeout(() => {
+      this.toast = { ...this.toast, className: '' };
+      this.app.view.refresh('toast');
+    }, error ? 10000 : 3500);
   }
   action(handler) { return async event => { try { await handler(event); } catch (error) { this.notify(error.message, true); } }; }
+  install() {
+    this.$('#modal').addEventListener('close', () => {
+      if (!this.toast.inModal) return;
+      this.toast = { ...this.toast, inModal: false };
+      this.app.view.refresh('toast');
+    });
+  }
 }

@@ -9,12 +9,12 @@ export class OrganizationManager extends Component {
   async organizationAction(operation, payload) {
     if (this.state.saving || this.state.organizationBusy) throw new Error(this.t("A save is in progress. Please try again in a moment."));
     this.state.organizationBusy = true;
-    this.$('#organization-select').disabled = true;
+    this.app.view.refresh('chrome', 'topbar');
     try {
       this.app.shell.adoptSnapshot(await this.workspaceApi.organization(operation, payload, this.state.activeOrganizationId));
       this.state.search = ''; this.state.statusFilter = ''; this.state.highlightFilter = ''; this.state.highlighter = ''; this.state.selectedTasks.clear(); this.state.showHidden = false; this.state.duplicatesOnly = false; this.state.issueDuplicatesOnly = false; this.state.activeSavedViewId = ''; this.state.sort = [{ key: 'releaseDate', direction: 'asc' }];
       this.app.shell.render();
-    } finally { this.state.organizationBusy = false; this.$('#organization-select').disabled = false; this.app.shell.flushPendingChange(); }
+    } finally { this.state.organizationBusy = false; this.app.view.refresh('chrome', 'topbar'); this.app.shell.flushPendingChange(); }
   }
   openOrganizationSettings() {
     this.state.view = 4;
@@ -53,13 +53,13 @@ export class OrganizationManager extends Component {
       });
     });
   }
+  // The menu stays on the open organization until the switch is saved; it is controlled by the state.
+  switchOrganization = this.app.notifier.action(async event => {
+    const id = event.target.value;
+    await this.app.settings.withSavedSettings(() => this.organizationAction('switch', { id }));
+  });
+  manageOrganizations = this.app.notifier.action(() => this.app.settings.withSavedSettings(this.openOrganizationSettings));
   install() {
-    this.$('#organization-select').onchange = this.app.notifier.action(async event => {
-      const id = event.target.value;
-      event.target.value = this.state.activeOrganizationId;
-      await this.app.settings.withSavedSettings(() => this.organizationAction('switch', { id }));
-    });
-    this.$('#manage-organizations').onclick = this.app.notifier.action(() => this.app.settings.withSavedSettings(this.openOrganizationSettings));
     this.$('#content').addEventListener('dblclick', event => {
       if (event.button !== 0 || this.$('#modal').open || event.target.closest('button, a, input, select, textarea, [contenteditable], .select-cell')) return;
       const row = event.target.closest('tr[data-task-row], tr[data-issue-row]');

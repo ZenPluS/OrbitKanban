@@ -30,46 +30,22 @@ export class UpdateSettings extends Component {
     this.$('#update-install').disabled = this.$('#update-install').hidden;
     this.$('#create-shortcut').disabled = this.browserMode() || !window.workspace?.createShortcut || busy;
   }
-  drawUpdateNotice() {
-    const notice = this.$('#update-notice');
-    let badge = this.$('#update-badge');
-    const openUpdates = this.app.notifier.action(() => this.app.settings.withSavedSettings(() => { this.state.view = 4; this.state.settingsTab = 'updates'; this.app.shell.render(); this.$('#update-check').focus(); }));
-    if (!badge) {
-      badge = document.createElement('button');
-      badge.id = 'update-badge';
-      badge.type = 'button';
-      badge.className = 'button topbar-tool';
-      badge.innerHTML = `${this.ico('reset')}<span class="update-badge-label"></span><span class="update-badge-dot" aria-hidden="true"></span>`;
-      this.$('.topbar-right').prepend(badge);
-    }
-    const available = !this.browserMode() && this.state.updateState.supported && Boolean(this.state.updateState.version) && !['idle', 'latest', 'installing'].includes(this.state.updateState.phase);
-    const title = this.app.transfer.fillText("Update available: v{0}", this.state.updateState.version);
-    badge.hidden = !available;
-    badge.title = title;
-    badge.setAttribute('aria-label', title);
-    badge.querySelector('.update-badge-label').textContent = `${this.t("App update")} · v${this.state.updateState.version}`;
-    badge.onclick = openUpdates;
-    notice.hidden = !available || this.state.dismissedUpdateVersions.has(this.state.updateState.version);
-    notice.setAttribute('aria-label', this.t("App update"));
-    const message = this.t(this.state.updateState.phase === 'ready' ? "Update verified and ready to install." : this.state.updateState.phase === 'downloading' ? "Downloading update…" : this.state.updateState.phase === 'error' ? "Update failed. Open App & updates for details." : "Open App & updates to download it. Installation always requires your confirmation.");
-    if (this.$('#update-notice-title').textContent !== title) this.$('#update-notice-title').textContent = title;
-    if (this.$('#update-notice-message').textContent !== message) this.$('#update-notice-message').textContent = message;
-    this.$('.update-notice-icon').innerHTML = this.ico('reset');
-    this.$('#update-notice-open').textContent = this.t("View update");
-    this.$('#update-notice-open').onclick = openUpdates;
-    this.$('#update-notice-dismiss').innerHTML = this.ico('close');
-    this.$('#update-notice-dismiss').setAttribute('aria-label', this.t("Dismiss update notification"));
-    this.$('#update-notice-dismiss').onclick = () => {
-      this.state.dismissedUpdateVersions.add(this.state.updateState.version);
-      notice.hidden = true;
-      badge.focus({ preventScroll: true });
-    };
+  // A detected update shows the top-bar badge and, until dismissed for that version, the notice above the views.
+  updateAvailable() {
+    const { supported, version, phase } = this.state.updateState;
+    return !this.browserMode() && supported && Boolean(version) && !['idle', 'latest', 'installing'].includes(phase);
   }
+  openUpdates = this.app.notifier.action(() => this.app.settings.withSavedSettings(() => { this.state.view = 4; this.state.settingsTab = 'updates'; this.app.shell.render(); this.$('#update-check').focus(); }));
+  dismissUpdate = () => {
+    this.state.dismissedUpdateVersions.add(this.state.updateState.version);
+    this.app.view.refresh('chrome');
+    this.$('#update-badge').focus({ preventScroll: true });
+  };
   adoptUpdateState(state) {
     this.state.updateState = state;
     if (state.phase === 'error' && this.$('#update-restart-progress')) this.$('#modal').close();
     this.#drawUpdateState();
-    this.drawUpdateNotice();
+    this.app.view.refresh('chrome');
   }
   #confirmInstall() {
     this.app.modal.confirmDialog("Install the downloaded update?", "OrbitKanban and browser access will close. Saved data will be backed up and kept. Save any open editors in browser tabs before continuing.", async () => {
@@ -84,10 +60,7 @@ export class UpdateSettings extends Component {
         modal.close();
         throw error;
       } finally { modal.removeEventListener('cancel', preventCancel); }
-    });
-    const confirm = this.$('#confirm-action');
-    confirm.textContent = this.t("Install and restart");
-    confirm.classList.replace('danger', 'primary');
+    }, undefined, { action: "Install and restart", tone: 'primary' });
   }
   wireUpdates() {
     this.#drawUpdateState();

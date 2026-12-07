@@ -258,7 +258,9 @@ export class SmokeTests extends Component {
         check(dimmed && this.app.themePainter.windowChromeSent.dimmed === false, 'Window controls dim with the page while dialogs are open');
       }
       // Sidebar toggle: the menu button and Ctrl+B fold the sidebar into a column of icons; the smoke run ends with it expanded.
-      const sidebar = this.$('#sidebar'), sidebarToggle = this.$('#sidebar-toggle'), sidebarWidth = boxOf('#sidebar').width, tableWidth = boxOf('.table-scroll').width;
+      // The toggle is drawn again in the other toolbar end when the sidebar changes side.
+      let sidebarToggle = this.$('#sidebar-toggle');
+      const sidebar = this.$('#sidebar'), sidebarWidth = boxOf('#sidebar').width, tableWidth = boxOf('.table-scroll').width;
       const sidebarState = folded => document.documentElement.classList.contains('sidebar-collapsed') === folded && !sidebar.inert && sidebarToggle.getAttribute('aria-expanded') === String(!folded) && Math.abs(boxOf('main').left - boxOf('#sidebar').width) < 1;
       const inRail = () => sidebarState(true), expanded = () => sidebarState(false) && Math.abs(boxOf('#sidebar').width - sidebarWidth) < 1;
       const tooltipTargets = () => [...document.querySelectorAll('#navigation .nav-button, #settings-button, #open-browser, #organization-select')];
@@ -382,6 +384,7 @@ export class SmokeTests extends Component {
       check(!document.documentElement.classList.contains('sidebar-right') && !this.$('#unsaved-banner').hidden && !this.$('#settings-tab-navigation .settings-tab-dot').hidden, 'Sidebar position remains a draft until settings are saved');
       this.$('#save-settings').click();
       await waitFor(() => !this.state.saving && this.state.data.settings.sidebarPosition === 'right');
+      sidebarToggle = this.$('#sidebar-toggle');
       const rightLayout = () => Math.abs(boxOf('#sidebar').right - innerWidth) < 1 && Math.abs(boxOf('main').left) < 1 && Math.abs(boxOf('main').right - boxOf('#sidebar').left) < 1;
       check(document.documentElement.classList.contains('sidebar-right') && rightLayout() && (await this.workspaceApi.load()).data.settings.sidebarPosition === 'right', 'Saving places the sidebar on the right and persists the organization setting');
       check(sameSidebarGeometry(leftExpandedGeometry), 'Expanded sidebars have matching element positions and dimensions on both sides');
@@ -427,6 +430,7 @@ export class SmokeTests extends Component {
       this.$('#save-settings').click();
       await waitFor(() => !this.state.saving && this.state.data.settings.sidebarPosition === 'left');
       this.$('#navigation [data-view="0"]').click();
+      sidebarToggle = this.$('#sidebar-toggle');
       check(expanded() && !document.documentElement.classList.contains('sidebar-right') && sidebarToggle.parentElement === this.$('.topbar-left') && sidebarToggle === this.$('.topbar-left').firstElementChild, 'Saving left restores the original sidebar and toolbar layout');
       this.app.taskDialog.taskDialog(this.state.data.tasks.find(task => !task.hidden));
       const editModal = this.$('#modal'), editBody = this.$('.task-edit-layout'), editWidth = editModal.clientWidth;
@@ -2651,7 +2655,7 @@ export class SmokeTests extends Component {
       check(this.$('#content').textContent.includes('Read only') && !document.querySelector('.kanban-board button'), 'Kanban remains read-only in English');
       this.state.view = 4; this.app.shell.render();
       this.$('#organization-name').value = 'Unsaved name';
-      const selectOrganization = id => { this.$('#organization-select').value = id; this.$('#organization-select').dispatchEvent(new Event('change')); };
+      const selectOrganization = id => { this.$('#organization-select').value = id; this.$('#organization-select').dispatchEvent(new Event('change', { bubbles: true })); };
       selectOrganization(firstOrganizationId);
       check(this.$('#modal').open && this.$('#save-switch') && this.state.activeOrganizationId === secondOrganizationId, "Organization change protects unsaved changes");
       this.$('#modal [data-close]').click();
