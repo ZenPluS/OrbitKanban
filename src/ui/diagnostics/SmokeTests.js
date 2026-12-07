@@ -2305,6 +2305,11 @@ export class SmokeTests extends Component {
       check(gallery.scrollHeight > gallery.clientHeight + 100 && gallery.scrollTop > 0 && lastGalleryTile.offsetTop >= gallery.scrollTop && lastGalleryTile.offsetTop + lastGalleryTile.offsetHeight <= gallery.scrollTop + gallery.clientHeight + 1 && this.$('#themes-panel').offsetHeight < this.$('#theme-editor').offsetHeight + 400, "Compact theme gallery scrolls internally and shows the selected theme");
       this.$('#discard-settings').click();
       check(this.state.settingsDraft.themes.length === this.state.data.settings.themes.length && this.$('#unsaved-banner').hidden, "Added themes are discarded from the gallery");
+      // Real clicks let the page listener measure before React runs the action, so the action measures again itself.
+      this.app.settings.refreshSettingsState();
+      this.app.settingsView.addTheme();
+      check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-themes .settings-tab-dot').hidden, "Creating a theme flags the unsaved change without waiting for another event");
+      this.$('#discard-settings').click();
       this.app.settings.showSettingsTab('highlights');
       const savedHighlights = structuredClone(this.state.data.settings.highlights), removedHighlight = savedHighlights.find(h => h.id === smokeTask().highlightId);
       check(visibleSettingsPanels().join() === 'highlights' && document.querySelectorAll('#highlights-list .option-row').length === savedHighlights.length && document.querySelectorAll('#highlights-list .option-usage').length === savedHighlights.length && !this.$('#highlights-list .star'), "Highlighters tab uses the organization colors");
@@ -2674,7 +2679,7 @@ export class SmokeTests extends Component {
       const firstLogoUpload = new DataTransfer();
       firstLogoUpload.items.add(new File([firstLogoBlob], 'first-logo.png', { type: 'image/png' }));
       this.$('#logo-file').files = firstLogoUpload.files;
-      this.$('#logo-file').dispatchEvent(new Event('change'));
+      this.$('#logo-file').dispatchEvent(new Event('change', { bubbles: true }));
       await waitFor(() => Boolean(this.state.settingsDraft.logo) && !this.$('#logo-file').disabled);
       const originalLogo = this.state.settingsDraft.logo;
       const cropSource = document.createElement('canvas');

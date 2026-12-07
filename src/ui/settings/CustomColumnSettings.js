@@ -35,7 +35,6 @@ export class CustomColumnSettings extends Component {
     let panels = this.$('#choice-settings-panels');
     if (!panels) { panels = document.createElement('div'); panels.id = 'choice-settings-panels'; this.$('.settings-panels').append(panels); }
     panels.innerHTML = this.app.settings.choiceSettingsTabs().map(tab => `<section class="panel settings-section" id="${tab.panel}"><h2>${this.esc(tab.label)}</h2><p class="section-description">${this.esc(this.t("Manage labels, colors and order. Deleted labels are removed from rows when settings are saved; single choices become unassigned."))}</p>${tab.field.id === 'status' && tab.field.builtin ? `<p class="section-description">${this.esc(this.t("This order becomes the kanban order. Use the star to highlight tasks with this status."))}</p>` : ''}<div id="${tab.id}-list"></div><button type="button" class="button" data-add-choice="${tab.id}" ${tab.field.builtin ? `data-add-option="${tab.id}"` : ''}>${this.ico('plus')}${this.esc(this.t("Add label"))}</button></section>`).join('');
-    this.$('.settings-nav').outerHTML = this.app.settings.settingsNav();
     document.querySelectorAll('[data-add-choice]').forEach(button => button.onclick = () => {
       const tab = this.app.settings.choiceSettingsTabs().find(tab => tab.id === button.dataset.addChoice), list = this.app.optionLists.optionCatalog(tab.id);
       if (list.length >= (tab.id === 'highlights' ? Limits.HIGHLIGHT_LIMIT : Limits.TAG_LIMIT)) { this.app.notifier.notify("Invalid column options.", true); return; }

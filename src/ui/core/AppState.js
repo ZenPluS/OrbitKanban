@@ -6,6 +6,8 @@ export class AppState {
   standaloneView = null;
   data; dataFolder; view = 0; sectionId = ''; taskSectionId = ''; taskSectionViewId = ''; search = ''; showHidden = false; duplicatesOnly = false; issueDuplicatesOnly = false; statusFilter = ''; highlightFilter = ''; highlighter = ''; sort = [{ key: 'releaseDate', direction: 'asc' }];
   settingsDraft; settingsBase; saving = false; organizationBusy = false; organizations = []; activeOrganizationId; lastOpenedLink = '';
+  // Unsaved settings of the open page, { changed, tabs }, measured by SettingsController.refreshSettingsState; null after every redraw.
+  settingsDirty = null;
   revision = ''; appVersion = ''; browserUrl = ''; online = true; refreshing = false; pendingChange = null; renderAfterModal = false; adoptions = 0; subscribed = false;
   // Top-bar save state of the last change: '', 'saving', 'saved' or 'failed'; a redraw shows the connection again.
   saveStatus = '';

@@ -39,13 +39,16 @@ export class AppShell extends Component {
     if (View && this.#legacyContent) content.textContent = '';
     this.#legacyContent = !View;
     this.contentView = this.state.view;
+    // The draft exists before any redraw, including the one an icon pack change starts while the theme is applied.
+    if (this.state.view === 4) this.app.settingsView.prepareSettings();
     this.#applyTheme();
     this.#prepareChrome();
+    if (this.state.view === 4) this.app.settingsView.prepareSections();
     this.app.view.update();
+    if (this.state.view === 4) this.app.settingsView.wireSettings();
     if (View) return;
     if (this.state.view === 0) this.app.taskList.renderTasks();
     if (this.state.view === 1) this.app.issues.renderIssues();
-    if (this.state.view === 4) this.app.settingsView.renderSettings();
     if (this.state.view === 5) this.app.guide.renderGuide();
     if (this.state.view === 6) this.app.viewsPage.renderViews();
     if (this.state.view === 7) this.app.groupsPage.renderGroups();

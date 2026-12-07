@@ -49,64 +49,31 @@ export class SettingsController extends Component {
   // Validation messages are English source text, except those the store localizes in the organization language, so the patterns also list the Italian wording.
   #settingsErrorTabs = [[/navigation|navigazione/i, 'navigation'], [/custom columns?|deleted columns|required columns|colonne obbligatorie|columns changed|colonne eliminate|colonne modificate|column options|column names and identifiers|colonn[ae] personalizzat|opzioni della colonna|nomi e identificativi delle colonne|platform link|link alla piattaforma|successor|successori/i, 'custom-columns'], [/\btags?\b/i, 'tags'], [/evidenziatori|highlighter/i, 'highlights'], [/colonne della lista|list columns/i, 'columns'], [/dimensioni del testo|text sizes|\bfont\b/i, 'fonts'], [/\b(?:temi|tema|themes?)\b/i, 'themes'], [/urgen/i, 'urgencies'], [/\b(?:stati|status|statuses)\b/i, 'statuses'], [/\b(?:lingua|language)\b/i, 'languages'], [/organizzazione|organization|ore per giorno|hours per day|logo/i, 'identity']];
   settingsErrorTab = message => /sidebar position/i.test(String(message)) ? 'navigation' : /appearance|icon pack/i.test(String(message)) ? 'appearance' : /task editor layout|layout della scheda attività/i.test(String(message)) ? 'task-layout' : this.#settingsErrorTabs.find(([pattern]) => pattern.test(String(message)))?.[1];
-  settingsNav() {
-    const tabs = this.allSettingsTabs(), groups = [...new Set(tabs.map(tab => tab.group))];
-    return `<nav class="settings-nav" aria-label="${this.esc(this.t("Settings sections"))}">${groups.map((group, index) => `<div class="settings-nav-group" role="group" aria-labelledby="settings-group-${index}"><span class="settings-nav-label" id="settings-group-${index}">${this.esc(this.t(group))}</span>${tabs.filter(tab => tab.group === group).map(tab => `<button type="button" class="settings-tab" id="settings-tab-${tab.id}" data-settings-tab="${tab.id}" aria-controls="${tab.panel}"><span class="settings-tab-icon" aria-hidden="true">${this.ico(tab.icon, tab.family)}</span><span class="settings-tab-text">${this.esc(tab.custom ? tab.label : this.t(tab.label))}</span><span class="settings-tab-dot" role="img" aria-label="${this.esc(this.t("Unsaved changes"))}" title="${this.esc(this.t("Unsaved changes"))}" hidden></span></button>`).join('')}</div>`).join('')}</nav>`;
-  }
+  // The side menu redraws with the settings region; the panels are hidden here because their controllers still own part of them.
   showSettingsTab(id, reveal = false) {
     this.app.colorPicker.closeColorPicker();
     const tabs = this.allSettingsTabs(), selected = tabs.find(tab => tab.id === id) || this.settingsTabs[0];
     document.querySelectorAll('.settings-section').forEach(panel => { panel.hidden = true; });
     this.state.settingsTab = selected.id;
     try { sessionStorage.setItem('orbitkanban.settingsTab', selected.id); } catch {}
-    for (const tab of tabs) {
-      const button = document.getElementById(`settings-tab-${tab.id}`), panel = document.getElementById(tab.panel);
-      if (!button || !panel) continue;
-      panel.hidden = tab !== selected;
-      button.classList.toggle('active', tab === selected);
-      if (tab === selected) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current');
+    this.app.view.refresh('settings');
+    if (document.getElementById(`settings-tab-${selected.id}`)) {
+      const panel = document.getElementById(selected.panel);
+      if (panel) panel.hidden = false;
     }
     if (selected.id === 'themes') this.app.themes.revealChosenTheme();
     const layout = this.$('.settings-layout');
     if (reveal && layout && layout.getBoundingClientRect().top < 0) layout.scrollIntoView({ block: 'start' });
   }
-  wireSettingsNav() {
-    this.$('#settings-page').addEventListener('click', event => {
-      const target = event.target.closest('[data-settings-tab],[data-goto-settings-tab]');
-      if (!target) return;
-      const id = target.dataset.settingsTab || target.dataset.gotoSettingsTab;
-      this.showSettingsTab(id, true);
-      if (target.dataset.gotoSettingsTab) document.getElementById(`settings-tab-${id}`)?.focus();
-    });
-    this.$('#settings-page').addEventListener('keydown', event => {
-      if (!event.target.closest('.settings-nav')) return;
-      const tabs = [...document.querySelectorAll('.settings-tab')], index = tabs.indexOf(document.activeElement);
-      const next = index < 0 ? undefined : { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      const target = tabs[(next + tabs.length) % tabs.length];
-      target.focus();
-      this.showSettingsTab(target.dataset.settingsTab);
-    });
-  }
   refreshSettingsState() {
     const banner = this.$('#unsaved-banner');
     if (!banner) return;
     const changed = this.settingsChanged();
-    this.app.history.updateHistoryButtons();
-    banner.hidden = !changed;
     const savedName = this.state.organizations.find(o => o.id === this.state.activeOrganizationId)?.name;
     const tabs = this.allSettingsTabs();
     const dirty = changed ? tabs.filter(tab => tab.custom ? JSON.stringify(tab.field) !== JSON.stringify(ColumnSchema.schemaOf(this.state.data.settings, tab.kind).find(field => field.id === tab.field.id)) : tab.keys.some(key => JSON.stringify(this.state.settingsDraft[key]) !== JSON.stringify(this.state.data.settings[key])) || (tab.id === 'custom-columns' && this.app.customColumns.pendingCustomColumns().length > 0) || (tab.id === 'identity' && this.$('#organization-name').value.trim() !== savedName)) : [];
-    for (const tab of tabs) {
-      const dot = document.querySelector(`#settings-tab-${tab.id} .settings-tab-dot`);
-      if (dot) dot.hidden = !dirty.includes(tab);
-    }
-    const where = this.$('#unsaved-where'), key = dirty.map(tab => tab.id).join();
-    if (where && where.dataset.key !== key) {
-      where.dataset.key = key;
-      where.innerHTML = dirty.length ? `${this.esc(this.t("Changed sections:"))} ${dirty.map(tab => `<button type="button" class="unsaved-link" data-goto-settings-tab="${tab.id}">${this.esc(tab.custom ? tab.label : this.t(tab.label))}</button>`).join(', ')}` : '';
-    }
+    this.state.settingsDirty = { changed, tabs: dirty.map(tab => tab.id) };
+    this.app.view.refresh('topbar', 'settings');
     this.$('#settings-page')?.style.setProperty('--unsaved-offset', changed ? `${banner.offsetHeight + 12}px` : '0px');
   }
   async saveSettings() {
