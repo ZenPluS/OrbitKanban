@@ -12,6 +12,7 @@ import { ThemesPanel } from './ThemesPanel.jsx';
 import { ListColumnsPanel } from './ListColumnsPanel.jsx';
 import { ColumnManagementPanel } from './ColumnManagementPanel.jsx';
 import { ChoicePanels } from './ChoicePanels.jsx';
+import { TaskLayoutPanel } from './TaskLayoutPanel.jsx';
 import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
 
@@ -48,7 +49,7 @@ function SettingsContent() {
           <LanguagesPanel />
           <ThemesPanel />
           <LegacySection markup={sections.fonts} />
-          <LegacySection markup={sections.taskLayout} />
+          <TaskLayoutPanel />
           <ListColumnsPanel />
           <ColumnManagementPanel />
           <BrowserPanel />

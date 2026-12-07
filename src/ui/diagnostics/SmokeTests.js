@@ -584,6 +584,8 @@ export class SmokeTests extends Component {
         this.state.view = 4; this.app.shell.render(); this.app.settings.showSettingsTab('task-layout');
         this.$('#reset-task-layout').click();
         check(JSON.stringify(this.state.settingsDraft.taskEditorLayout) === JSON.stringify(TaskLayout.defaultTaskEditorLayout(this.state.settingsDraft)) && this.app.settings.settingsChanged(), 'Default task layout can be restored without deleting columns or values');
+        const defaultSections = this.state.settingsDraft.taskEditorLayout.columns.flatMap(column => column.sections);
+        check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-task-layout .settings-tab-dot').hidden && document.querySelectorAll('#task-layout-mini .layout-mini-section').length === defaultSections.length && document.querySelectorAll('#task-layout-mini .layout-mini-field').length === defaultSections.reduce((count, section) => count + section.fields.length, 0), 'Restoring the default layout redraws the preview and flags the unsaved change at once');
         this.$('#discard-settings').click();
         check(JSON.stringify(this.state.settingsDraft.taskEditorLayout) === JSON.stringify(configured) && !this.app.settings.settingsChanged(), 'Discard restores the saved editor layout');
         this.$('#open-form-designer').click();
