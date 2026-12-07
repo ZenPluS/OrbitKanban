@@ -2310,6 +2310,12 @@ export class SmokeTests extends Component {
       this.app.settingsView.addTheme();
       check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-themes .settings-tab-dot').hidden, "Creating a theme flags the unsaved change without waiting for another event");
       this.$('#discard-settings').click();
+      for (const [action, change] of [['Choosing a theme', () => document.querySelector(`[data-theme="${previewTheme.id}"]`).click()], ['Editing a theme color', () => pickColor(this.$('[data-theme-color="accent"]'), '#12ab34')]]) {
+        this.app.settings.refreshSettingsState();
+        change();
+        check(!this.$('#unsaved-banner').hidden &&         !this.$('#settings-tab-themes .settings-tab-dot').hidden, `${action} flags the unsaved change without waiting for another event`);
+        this.$('#discard-settings').click();
+      }
       this.app.settings.showSettingsTab('highlights');
       const savedHighlights = structuredClone(this.state.data.settings.highlights), removedHighlight = savedHighlights.find(h => h.id === smokeTask().highlightId);
       check(visibleSettingsPanels().join() === 'highlights' && document.querySelectorAll('#highlights-list .option-row').length === savedHighlights.length && document.querySelectorAll('#highlights-list .option-usage').length === savedHighlights.length && !this.$('#highlights-list .star'), "Highlighters tab uses the organization colors");
@@ -2419,8 +2425,7 @@ export class SmokeTests extends Component {
       this.state.settingsDraft.statuses.reverse();
       this.app.settings.showSettingsTab('themes');
       this.$('#add-theme').click();
-      this.$('#theme-name').value = 'Test theme';
-      this.$('#theme-name').dispatchEvent(new Event('input'));
+      typeInto(this.$('#theme-name'), 'Test theme');
       pickColor(document.querySelector('[data-theme-color="accent"]'), '#ff8844');
       check([...document.querySelectorAll('.theme-swatches')].every(swatches => swatches.children.length === 4), "Theme previews show all four colors");
       check(document.querySelector(`.theme-choice.chosen [aria-label="${this.t("Accent")}: #ff8844"]`), 'Preview updates immediately from the color picker');
@@ -2437,7 +2442,7 @@ export class SmokeTests extends Component {
         const transfer = new DataTransfer();
         transfer.items.add(new File([blob], name, { type: 'image/png' }));
         this.$('#theme-image-file').files = transfer.files;
-        this.$('#theme-image-file').dispatchEvent(new Event('change'));
+        this.$('#theme-image-file').dispatchEvent(new Event('change', { bubbles: true }));
         await waitFor(() => !this.$('#theme-image-canvas').hidden && !this.$('#theme-image-file').disabled);
       };
       const lowContrastColors = ['#1c1c22', '#26262e', '#4a4a55', '#3a2f6a'];
@@ -2458,7 +2463,7 @@ export class SmokeTests extends Component {
       const bounds = canvas.getBoundingClientRect();
       for (const [key] of this.app.themes.themeFields) {
         this.$('#theme-image-target').value = key;
-        canvas.dispatchEvent(new MouseEvent('click', { clientX: bounds.left + bounds.width * (key === 'text' ? 0.625 : 0.125), clientY: bounds.top + bounds.height / 2 }));
+        canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: bounds.left + bounds.width * (key === 'text' ? 0.625 : 0.125), clientY: bounds.top + bounds.height / 2 }));
         const expected = key === 'text' ? '#f0f4fc' : '#101820';
         check(document.querySelector(`[data-theme-color="${key}"]`).value === expected, `Image picker assigns the exact color to ${key}`);
         check(document.querySelector(`.theme-choice.chosen [aria-label="${this.t(this.app.themes.themeFields.find(([field]) => field === key)[1])}: ${expected}"]`), `Preview is synchronized after picking ${key}`);
@@ -2470,7 +2475,7 @@ export class SmokeTests extends Component {
       try { await this.app.themes.loadThemeImage(new File([new Uint8Array(15 * 1024 * 1024 + 1)], 'large.png', { type: 'image/png' }), canvas); } catch { oversizedImageRejected = true; }
       check(oversizedImageRejected, 'Image size limit is enforced');
       document.querySelector('[data-theme-color="accent"]').value = '#ff8844';
-      document.querySelector('[data-theme-color="accent"]').dispatchEvent(new Event('input'));
+      document.querySelector('[data-theme-color="accent"]').dispatchEvent(new Event('input', { bubbles: true }));
       check(accent() === '#ff8844' && !this.$('#unsaved-banner').hidden, 'Custom theme is previewed before saving');
       this.$('#save-settings-inline').click();
       const organizationName = () => this.state.organizations.find(o => o.id === this.state.activeOrganizationId).name;
