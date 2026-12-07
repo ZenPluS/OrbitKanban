@@ -5,8 +5,6 @@ import { ColumnSchema, Common, IssueMatcher, OrganizationTransfer, PlatformLinks
 import { ExcelDialog } from './ExcelDialog.jsx';
 
 export class ExcelExport extends Component {
-  // ---- Excel export of the current situation ----
-  excelButton = () => `<button type="button" class="button excel-button" data-excel-export title="${this.esc(this.t("Export the current situation to an Excel file"))}">${this.ico('excel')}Excel</button>`;
   #colorProbe;
   // Any CSS color (including the hsl() used for release dates) as #rrggbb, which is what Excel needs.
   hexColor(color, fallback = '#929bb2') {

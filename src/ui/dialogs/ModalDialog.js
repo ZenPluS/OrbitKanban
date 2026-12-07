@@ -4,26 +4,17 @@ import { Component } from '../core/Component.js';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 
 export class ModalDialog extends Component {
-  // Component drawn by ModalHost; null while the dialog holds markup written by a controller.
+  // Component drawn by ModalHost; each opening gets a new key so it starts from fresh state.
   content = null;
   // Confirmation drawn by ModalHost over the dialog content.
   overlay = null;
   #key = 0;
-  openModal(content) {
+  openModal(node) {
     this.app.colorPicker.closeColorPicker();
     this.app.tagMenu.closeTagMenu();
-    const host = this.$('#modal-content'), markup = typeof content === 'string';
-    if (this.overlay || (markup && this.content)) {
-      this.content = null;
-      this.overlay = null;
-      this.app.view.refresh('modal');
-    }
-    if (markup) host.innerHTML = content;
-    else {
-      if (!this.content) host.textContent = '';
-      this.content = { key: ++this.#key, node: content };
-      this.app.view.refresh('modal');
-    }
+    this.overlay = null;
+    this.content = { key: ++this.#key, node };
+    this.app.view.refresh('modal');
     if (!this.$('#modal').open) this.$('#modal').showModal();
     document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => this.$('#modal').close());
   }

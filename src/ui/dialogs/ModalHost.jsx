@@ -1,4 +1,4 @@
-// Modal dialog; its content is either a component or markup written by a controller that is not ported yet.
+// Modal dialog: the component opened by ModalDialog and the confirmation drawn over it.
 import { Fragment } from 'react';
 import { useApp, useRegion } from '../view/AppContext.js';
 import { ConfirmOverlay } from './ConfirmOverlay.jsx';

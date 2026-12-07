@@ -6,7 +6,6 @@ export class SectionNavigator extends Component {
   list = (settings = this.state.data.settings) => settings.navigation;
   typeOf = NavigationSections.typeOf;
   iconName = type => ({ views: 'list', groups: 'groups', todos: 'tasks' })[type] || ['tasks', 'link', 'flag', 'kanban'][NavigationSections.typeIndex(type)];
-  iconOf = type => this.ico(this.iconName(type));
   // Several sections can open the same view: the one picked last wins, then the one whose filters the task list holds.
   current() {
     const type = this.typeOf(this.state.view), list = this.list();
@@ -28,11 +27,6 @@ export class SectionNavigator extends Component {
   boardTasks(section = this.current()) {
     const saved = this.savedViewOf(section);
     return saved ? this.app.taskFilter.tasksOfView(saved) : this.state.data.tasks;
-  }
-  // Badge of a board that follows a saved view.
-  viewChip(section = this.current()) {
-    const saved = this.savedViewOf(section);
-    return saved ? `<span class="view-label section-view-chip" title="${this.esc(this.app.savedViews.savedViewSummary(saved))}">${this.ico('filter')}${this.esc(this.app.transfer.fillText("View: {0}", saved.name))}</span>` : '';
   }
   // Count shown next to a task section in the sidebar.
   taskCount(section) {

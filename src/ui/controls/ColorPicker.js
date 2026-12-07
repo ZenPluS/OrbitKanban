@@ -10,18 +10,6 @@ export class ColorPicker extends Component {
   // Open picker: trigger button, container (its dialog or the body), starting color, HSV value, HEX text and its validity.
   picker = null;
   #key = 0;
-  colorControl(color, label, attributes, showValue = false) {
-    const title = `${this.t("Color")}: ${label} (${color.toUpperCase()})`;
-    return `<button type="button" class="color-control" ${attributes} value="${color}" style="--picked-color:${color}" data-color-label="${this.esc(label)}" aria-label="${this.esc(title)}" title="${this.esc(title)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="color-picker"><span class="color-control-swatch" aria-hidden="true"></span>${showValue ? `<span class="color-control-value">${color.toUpperCase()}</span>` : ''}${this.ico('chevron-down')}</button>`;
-  }
-  updateColorControl(button, color) {
-    button.value = color;
-    button.style.setProperty('--picked-color', color);
-    const value = button.querySelector('.color-control-value');
-    if (value) value.textContent = color.toUpperCase();
-    button.title = `${this.t("Color")}: ${button.dataset.colorLabel} (${color.toUpperCase()})`;
-    button.setAttribute('aria-label', button.title);
-  }
   closeColorPicker(accept = false, restoreFocus = false) {
     const picker = this.picker;
     if (!picker) return;

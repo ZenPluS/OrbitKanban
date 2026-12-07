@@ -2,9 +2,6 @@
 import { Component } from '../core/Component.js';
 
 export class ViewsPage extends Component {
-  renderViews() {
-    this.app.view.refresh('views');
-  }
   openView(kind, id) {
     return this.app.notifier.action(async () => {
       const exists = kind === 'saved' ? (this.state.data.settings.savedViews || []).some(saved => saved.id === id) : this.app.savedViews.releaseViewIds(this.app.savedViews.releaseViewGroups(true)).includes(id);

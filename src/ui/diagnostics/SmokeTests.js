@@ -1,4 +1,5 @@
 // End-to-end interface checks run by the smoke test (window.runSmokeTests).
+import { createElement } from 'react';
 import { Component } from '../core/Component.js';
 import { AppearancePacks, ColorMath, ColumnCleanup, ColumnFilters, ColumnLayout, ColumnSchema, Common, DataFactory, GuideContent, IconLibrary, LogoCrop, NavigationSections, OrganizationTransfer, TaskColumns, TaskLayout, TaskLinks, TaskOrder, ThemeCatalog, ThemeGenerator, Translator, Typography, XlsxWriter } from '../shared.js';
 
@@ -287,7 +288,7 @@ export class SmokeTests extends Component {
         check(document.documentElement.classList.contains('custom-titlebar') && region('.topbar') === 'drag' && region('.sidebar .brand') === 'drag' && region('#modal') === 'no-drag' && region('#toast') === 'no-drag' && region('#organization-select') !== 'drag' && controls >= 90 && parseFloat(getComputedStyle(this.$('.topbar')).paddingRight) >= controls + 23 && this.$('.topbar .avatar').getBoundingClientRect().right <= innerWidth - controls, 'Top bar is draggable as a title bar with room for window controls');
         const style = document.documentElement.style;
         check(this.app.themePainter.windowChromeSent && this.app.themePainter.windowChromeSent.background === style.getPropertyValue('--background') && this.app.themePainter.windowChromeSent.text === style.getPropertyValue('--text') && this.app.themePainter.windowChromeSent.height === this.$('.topbar').clientHeight && this.$('.topbar').clientHeight < this.$('.topbar').offsetHeight && this.app.themePainter.windowChromeSent.dimmed === false && Math.abs(area.height - this.app.themePainter.windowChromeSent.height) <= 1, 'Window controls match the theme colors and top bar height');
-        this.app.modal.openModal('<p>OrbitKanban</p>');
+        this.app.modal.openModal(createElement('p', null, 'OrbitKanban'));
         await tick();
         const dimmed = this.app.themePainter.windowChromeSent.dimmed === true;
         this.$('#modal').close();
@@ -355,7 +356,7 @@ export class SmokeTests extends Component {
       this.$('#content').append(editableProbe);
       const boldKept = !pressCtrlB(editableProbe) && inRail();
       editableProbe.remove();
-      this.app.modal.openModal('<p>OrbitKanban</p>');
+      this.app.modal.openModal(createElement('p', null, 'OrbitKanban'));
       const dialogKept = !pressCtrlB(this.$('#modal-content')) && inRail();
       this.$('#modal').close();
       await tick();
@@ -494,7 +495,7 @@ export class SmokeTests extends Component {
       this.$('#notes-editor').innerHTML = "<p>Long notes to edit.</p>".repeat(100);
       check(this.$('#description-editor').scrollHeight > this.$('#description-editor').clientHeight && this.$('#notes-editor').scrollHeight > this.$('#notes-editor').clientHeight && editBody.scrollHeight <= editBody.clientHeight + 1, 'Long text scrolls only inside the editors without moving fields or buttons');
       editModal.close();
-      this.app.modal.openModal('<p>OrbitKanban</p>');
+      this.app.modal.openModal(createElement('p', null, 'OrbitKanban'));
       check(this.$('#modal').clientWidth < editWidth, 'Other dialogs keep a compact layout');
       this.$('#modal').close();
       {
