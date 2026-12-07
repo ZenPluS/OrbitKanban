@@ -1,6 +1,5 @@
-// Container, label and error helpers shared by the form field editors: layout placement, required marks and required errors.
+// Container and control attributes shared by the form field editors: layout placement, required marks and required errors.
 import { useLayoutEffect, useRef } from 'react';
-import { useText } from '../view/AppContext.js';
 import { classes } from '../kit/classes.js';
 
 // box: { id, required, error, style, rich } describes a field placed in a task form; editors outside a form receive no box.
@@ -30,17 +29,4 @@ export function useChoiceControl(box) {
     }
   });
   return ref;
-}
-
-// Label text followed by the required mark, wrapped like the legacy required marking.
-export function RequiredText({ box, children }) {
-  const { t } = useText();
-  if (!box?.required) return children;
-  const mark = <span className="required-mark" aria-hidden="true" title={t("Required")}>*</span>;
-  return String(children).trim() ? <span>{children}{mark}</span> : <>{mark}{children}</>;
-}
-
-export function FieldError({ box }) {
-  const { t } = useText();
-  return box?.error ? <small className="field-error" id={box.error}>{t("This field is required.")}</small> : null;
 }

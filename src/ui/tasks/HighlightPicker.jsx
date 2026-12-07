@@ -4,7 +4,9 @@ import { flushSync } from 'react-dom';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { Pill } from '../kit/Pill.jsx';
-import { FieldError, RequiredText, boxProps, controlProps } from '../controls/FieldBox.jsx';
+import { boxProps, controlProps } from '../controls/FieldProps.js';
+import { FieldError } from '../controls/FieldError.jsx';
+import { RequiredText } from '../controls/RequiredText.jsx';
 
 export function HighlightPicker({ task, box, onEdit }) {
   const app = useApp(), { t } = useText(), [values, setValues] = useState(() => app.rowMarks.currentMarks(task));

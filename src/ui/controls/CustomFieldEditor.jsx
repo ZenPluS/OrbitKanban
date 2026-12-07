@@ -7,7 +7,9 @@ import { ChoiceButton } from '../kit/ChoiceButton.jsx';
 import { ReferenceButton } from '../kit/ReferenceButton.jsx';
 import { ReferenceChips } from '../kit/ReferenceChips.jsx';
 import { classes } from '../kit/classes.js';
-import { FieldError, RequiredText, boxProps, controlProps, useChoiceControl } from './FieldBox.jsx';
+import { boxProps, controlProps, useChoiceControl } from './FieldProps.js';
+import { FieldError } from './FieldError.jsx';
+import { RequiredText } from './RequiredText.jsx';
 import { PlatformField } from './PlatformField.jsx';
 import { RichEditor } from './RichEditor.jsx';
 

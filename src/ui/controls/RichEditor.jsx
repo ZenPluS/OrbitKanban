@@ -1,7 +1,9 @@
 // Rich text editor of the forms: formatting toolbar and a sanitized editable area, read back through its innerHTML on save.
 import { useRef, useState } from 'react';
 import { useApp, useText } from '../view/AppContext.js';
-import { FieldError, RequiredText, boxProps, controlProps } from './FieldBox.jsx';
+import { boxProps, controlProps } from './FieldProps.js';
+import { FieldError } from './FieldError.jsx';
+import { RequiredText } from './RequiredText.jsx';
 
 const COMMANDS = [
   ['bold', "Bold", t => <b>{t("B")}</b>],

@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { AttachmentDropzone } from './AttachmentDropzone.jsx';
-import { AttachmentFiles, useAttachmentListing } from './AttachmentFiles.jsx';
+import { AttachmentFiles } from './AttachmentFiles.jsx';
+import { useAttachmentListing } from './AttachmentListing.js';
 
 export function AttachmentManager({ task }) {
   const app = useApp(), { t, fill } = useText(), [listing, setListing, load] = useAttachmentListing(task.id, 'loading', () => app.$('#modal').open);

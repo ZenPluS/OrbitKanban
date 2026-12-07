@@ -1,30 +1,6 @@
 // Files of a task attachment panel; the buttons carry the file name for the click handler of the panel.
-import { useEffect, useRef, useState } from 'react';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
-
-// Files of the task as [listing, setListing, load]; a load that ends after the panel is gone or hidden (shown() false) is dropped.
-export function useAttachmentListing(taskId, status, shown = () => true) {
-  const app = useApp(), [listing, setListing] = useState({ status, files: [] }), mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
-  const load = async () => {
-    try {
-      const files = await app.attachments.list(taskId);
-      if (!mounted.current || !shown()) return;
-      app.attachments.showCount(taskId, files.length);
-      setListing({ status: 'ready', files });
-    } catch (error) {
-      if (!mounted.current || !shown()) return;
-      console.error('Task attachments could not be loaded:', error);
-      setListing({ status: 'error', files: [] });
-      app.notifier.notify(error.message, true);
-    }
-  };
-  return [listing, setListing, load];
-}
 
 // listing.status: 'pending' (the bare text the task editor starts with), 'loading', 'error' or 'ready'.
 export function AttachmentFiles({ className, listing }) {

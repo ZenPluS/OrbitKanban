@@ -3,7 +3,9 @@ import { useContext } from 'react';
 import { flushSync } from 'react-dom';
 import { useApp, useText } from '../view/AppContext.js';
 import { Options } from '../kit/Options.jsx';
-import { FieldError, RequiredText, boxProps, controlProps } from '../controls/FieldBox.jsx';
+import { boxProps, controlProps } from '../controls/FieldProps.js';
+import { FieldError } from '../controls/FieldError.jsx';
+import { RequiredText } from '../controls/RequiredText.jsx';
 import { FormCodeContext } from '../controls/FormCode.js';
 
 function CodeField({ task, box }) {

@@ -3,7 +3,7 @@ import { IssueMatcher } from '../shared.js';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { classes } from '../kit/classes.js';
-import { boxProps } from '../controls/FieldBox.jsx';
+import { boxProps } from '../controls/FieldProps.js';
 import { useFormCode } from '../controls/FormCode.js';
 
 export function MatchPreview({ task, box }) {

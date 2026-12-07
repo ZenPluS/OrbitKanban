@@ -4,7 +4,9 @@ import { flushSync } from 'react-dom';
 import { PlatformLinks } from '../shared.js';
 import { useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
-import { FieldError, RequiredText, boxProps, controlProps } from './FieldBox.jsx';
+import { boxProps, controlProps } from './FieldProps.js';
+import { FieldError } from './FieldError.jsx';
+import { RequiredText } from './RequiredText.jsx';
 import { useFormCode } from './FormCode.js';
 
 function Preview({ field, text, input }) {

@@ -1,9 +1,10 @@
 // Attachment panel inside the task editor: files are added to a saved task right away and deleted after an overlay confirmation.
 import { useEffect } from 'react';
 import { useApp, useText } from '../view/AppContext.js';
-import { boxProps } from '../controls/FieldBox.jsx';
+import { boxProps } from '../controls/FieldProps.js';
 import { AttachmentDropzone } from './AttachmentDropzone.jsx';
-import { AttachmentFiles, useAttachmentListing } from './AttachmentFiles.jsx';
+import { AttachmentFiles } from './AttachmentFiles.jsx';
+import { useAttachmentListing } from './AttachmentListing.js';
 
 export function TaskAttachmentSection({ task, saved, box }) {
   const app = useApp(), { t, fill } = useText(), [listing, , load] = useAttachmentListing(task.id, 'pending');
