@@ -2,8 +2,8 @@
 import { Fragment } from 'react';
 import { classes } from '../kit/classes.js';
 
-// renderField(id, place) receives place = { style, rich } to spread on the field container through its box.
-export function TaskFormLayout({ columns, renderField }) {
+// renderField(id, place) receives place = { style, rich } to spread on the field container through its box; extra closes the first column.
+export function TaskFormLayout({ columns, renderField, extra }) {
   return columns.map(column => (
     <div key={column.index} className="task-form-column" data-layout-column={column.index}>
       {column.sections.map(({ section, titleId, rows, fields }) => {
@@ -17,6 +17,7 @@ export function TaskFormLayout({ columns, renderField }) {
           </Section>
         );
       })}
+      {column === columns[0] && extra}
     </div>
   ));
 }

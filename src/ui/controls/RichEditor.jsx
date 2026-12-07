@@ -14,7 +14,8 @@ const COMMANDS = [
   ['removeFormat', "Clear formatting", t => t("Tx")]
 ];
 
-export function RichEditor({ id, label, html, translateLabel = true, box }) {
+// disabled (bulk edit) turns the editing off and states it with aria-disabled; editors without the prop are always editable.
+export function RichEditor({ id, label, html, translateLabel = true, box, disabled }) {
   const app = useApp(), { t } = useText(), editor = useRef(null);
   // The editable area owns its content after the first render, so later renders never reset what the user typed.
   const [content] = useState(() => ({ __html: app.richText.sanitize(html) }));
@@ -35,7 +36,7 @@ export function RichEditor({ id, label, html, translateLabel = true, box }) {
         <div className="rich-toolbar" data-editor={id}>
           {COMMANDS.map(([command, title, face]) => <button key={command} type="button" data-command={command} title={t(title)} onMouseDown={event => event.preventDefault()} onClick={() => run(command)}>{face(t)}</button>)}
         </div>
-        <div ref={editor} id={id} className="editable" contentEditable role="textbox" aria-multiline="true" aria-labelledby={`${id}-label`} {...controlProps(box)}
+        <div ref={editor} id={id} className="editable" contentEditable={!disabled} aria-disabled={disabled === undefined ? undefined : String(disabled)} role="textbox" aria-multiline="true" aria-labelledby={`${id}-label`} {...controlProps(box)}
           onPaste={paste} onDrop={event => event.preventDefault()} dangerouslySetInnerHTML={content} />
       </div>
       <FieldError box={box} />
