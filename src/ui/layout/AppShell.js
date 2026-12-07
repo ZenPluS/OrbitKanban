@@ -46,7 +46,6 @@ export class AppShell extends Component {
     if (this.state.view === 0) this.app.taskList.renderTasks();
     if (this.state.view === 1) this.app.issues.renderIssues();
     if (this.state.view === 4) this.app.settingsView.renderSettings();
-    if (this.state.view === 5) this.app.guide.renderGuide();
   }
   // Shown instead of the views; React owns #content again, so markup left by a view is removed first.
   showFatalError(message) {

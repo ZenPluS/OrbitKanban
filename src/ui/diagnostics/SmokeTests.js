@@ -2075,7 +2075,7 @@ export class SmokeTests extends Component {
       this.$('.highlighter-bar [data-manage-highlights]').click();
       check(this.state.view === 4 && this.state.settingsTab === 'highlights' && !this.$('#highlights-panel').hidden, "Manage colors opens the Highlighters tab");
       const guideSectionIds = GuideContent.sections.map(section => section.id);
-      const guideSearch = value => { this.$('#guide-search').value = value; this.$('#guide-search').dispatchEvent(new Event('input', { bubbles: true })); };
+      const guideSearch = value => typeInto(this.$('#guide-search'), value);
       const shownGuideSections = () => [...document.querySelectorAll('.guide-section:not([hidden])')].map(section => section.dataset.guideId);
       const pressF1 = () => { const event = new KeyboardEvent('keydown', { key: 'F1', bubbles: true, cancelable: true }); document.dispatchEvent(event); return event; };
       this.state.view = 0; this.app.shell.render();

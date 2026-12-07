@@ -17,6 +17,8 @@ const RENDERER = path.join(ROOT, 'src', 'ui');
 const source = file => fs.readFileSync(path.join(RENDERER, file), 'utf8').replace(/\r\n/g, '\n');
 const renderer = fs.readdirSync(RENDERER, { recursive: true }).filter(file => /\.jsx?$/.test(file)).sort().map(source).join('\n');
 const guideView = source(path.join('guide', 'GuideView.js'));
+// The guide page draws the controller's model, so its texts are checked together with the controller.
+const guidePages = [path.join('guide', 'GuidePage.jsx'), path.join('guide', 'GuideSection.jsx')].map(source).join('\n');
 const settingsTabIds = [...source(path.join('settings', 'SettingsController.js')).match(/\n  settingsTabs = \[([\s\S]*?)\n  \];/)[1].matchAll(/\{ id: '([^']+)'/g)].map(match => match[1]);
 const catalogIds = ColumnSchema.BUILTIN_FIELDS.tasks.filter(field => field.catalog).map(field => field.catalog);
 const count = (text, marker) => text.split(marker).length - 1;
@@ -70,7 +72,7 @@ test('every guide text is translated in English and Italian with its markup inta
 });
 
 test('the renderer translates only guide texts it knows about', () => {
-  const block = guideView.slice(guideView.indexOf('// ---- In-app guide'), guideView.indexOf('\n  openGuide() {'));
+  const block = guideView.slice(guideView.indexOf('// ---- In-app guide'), guideView.indexOf('\n  openGuide() {')) + guidePages;
   const used = [...block.matchAll(/(?:term|fillTerm)\("([^"]+)"/g)].map(match => match[1]);
   assert.ok(used.length >= 10);
   for (const text of used) assert.ok(GuideContent.uiTexts().includes(text), text);
