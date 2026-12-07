@@ -1,4 +1,4 @@
-// Whole interface: sidebar, top bar, update notice, current view, footer, modal dialog, notification and popovers.
+// Whole interface: sidebar, top bar, update notice, current view, footer, modal dialog, notification, popovers and form designer.
 import { SidebarView } from './SidebarView.jsx';
 import { TopbarView } from './TopbarView.jsx';
 import { ContentHost } from './ContentHost.jsx';
@@ -9,6 +9,7 @@ import { ToastHost } from '../feedback/ToastHost.jsx';
 import { ColorPickerPopover } from '../controls/ColorPickerPopover.jsx';
 import { TagMenuPopover } from '../tasks/TagMenuPopover.jsx';
 import { MarkMenuPopover } from '../tasks/MarkMenuPopover.jsx';
+import { FormDesignerHost } from '../settings/designer/FormDesignerHost.jsx';
 
 export function AppView() {
   return (
@@ -25,6 +26,7 @@ export function AppView() {
       <ColorPickerPopover />
       <TagMenuPopover />
       <MarkMenuPopover />
+      <FormDesignerHost />
     </>
   );
 }

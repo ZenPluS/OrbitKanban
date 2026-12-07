@@ -35,42 +35,6 @@ export class TaskForm extends Component {
     }
     return shown;
   }
-  buildTaskLayoutColumns(layout, settings, elementFor, { keepEmpty = false, decorate } = {}) {
-    return this.planTaskLayout(layout, settings, id => elementFor(id), { keepEmpty }).map(column => {
-      const columnElement = document.createElement('div');
-      columnElement.className = 'task-form-column';
-      columnElement.dataset.layoutColumn = String(column.index);
-      for (const { section, titleId, rows, fields } of column.sections) {
-        const sectionElement = document.createElement(titleId ? 'section' : 'div');
-        sectionElement.className = 'task-form-section';
-        sectionElement.dataset.section = section.id;
-        if (titleId) {
-          const title = document.createElement('h3');
-          title.className = 'task-form-section-title';
-          title.id = titleId;
-          title.textContent = section.name;
-          sectionElement.setAttribute('aria-labelledby', title.id);
-          sectionElement.append(title);
-        }
-        const grid = document.createElement('div');
-        grid.className = 'task-form-grid';
-        grid.style.gridTemplateColumns = `repeat(${section.columns}, minmax(0, 1fr))`;
-        grid.style.gridTemplateRows = rows;
-        for (const field of fields) {
-          const element = elementFor(field.id);
-          element.style.gridColumn = `${field.column} / span ${field.span}`;
-          element.style.gridRow = String(field.row);
-          element.classList.toggle('is-rich-field', field.rich);
-          grid.append(element);
-        }
-        sectionElement.classList.toggle('has-rich', fields.some(field => field.rich));
-        sectionElement.append(grid);
-        decorate?.(sectionElement, section, column.index);
-        columnElement.append(sectionElement);
-      }
-      return { width: column.width, element: columnElement };
-    });
-  }
   #REQUIRED_CONTROLS = 'input:not([type="hidden"]):not([type="checkbox"]), select, [contenteditable="true"], [data-choice-field]';
   // Mandatory fields are checked only where they appear on the form, like business-required fields in a model-driven form.
   missingRequiredFields(form, kind, emptyWhen = {}) {
