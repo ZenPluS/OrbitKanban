@@ -13,9 +13,9 @@ const pack = code => code === 'it' ? require('../resources/packs/orbit-languages
 const en = pack('en');
 const it = pack('it');
 const lookup = (language, text) => language.terms[text] ?? language.messages[text];
-const RENDERER = path.join(ROOT, 'src', 'renderer');
+const RENDERER = path.join(ROOT, 'src', 'ui');
 const source = file => fs.readFileSync(path.join(RENDERER, file), 'utf8').replace(/\r\n/g, '\n');
-const renderer = fs.readdirSync(RENDERER, { recursive: true }).filter(file => file.endsWith('.js')).sort().map(source).join('\n');
+const renderer = fs.readdirSync(RENDERER, { recursive: true }).filter(file => /\.jsx?$/.test(file)).sort().map(source).join('\n');
 const guideView = source(path.join('guide', 'GuideView.js'));
 const settingsTabIds = [...source(path.join('settings', 'SettingsController.js')).match(/\n  settingsTabs = \[([\s\S]*?)\n  \];/)[1].matchAll(/\{ id: '([^']+)'/g)].map(match => match[1]);
 const catalogIds = ColumnSchema.BUILTIN_FIELDS.tasks.filter(field => field.catalog).map(field => field.catalog);

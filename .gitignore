@@ -9,3 +9,6 @@ app-logo.png
 build/splash.bmp
 build/splash-placeholder.bmp
 build/icon.ico
+
+# Interface bundle generated from src/ui by `npm run ui` (run automatically before start, test, smoke, performance and dist)
+src/renderer/

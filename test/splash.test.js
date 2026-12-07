@@ -154,9 +154,9 @@ test('Windows build embeds the application logo without requiring code signing',
   assert.match(fs.readFileSync(path.join(ROOT, 'build-and-push.ps1'), 'utf8'), /'tools\\AppIcon\.js'\), '--verify'/);
   assert.equal(build.win.signAndEditExecutable, true);
   assert.equal(build.win.signExecutable, false);
-  assert.equal(scripts.prestart, 'npm run icon');
-  assert.equal(scripts.presmoke, 'npm run icon');
-  assert.equal(scripts.predist, 'npm run splash');
+  assert.equal(scripts.prestart, 'npm run icon && npm run ui');
+  assert.equal(scripts.presmoke, 'npm run icon && npm run ui');
+  assert.equal(scripts.predist, 'npm run splash && npm run ui');
   assert.match(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), /<img src="app-logo\.svg"/);
   // The loading screen draws the same atom inline, so it can recolor it with the organization theme.
   assert.ok(PAGE_HTML.includes('viewBox="0 0 64 64"'));

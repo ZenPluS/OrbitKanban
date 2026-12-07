@@ -8,21 +8,26 @@
   "private": true,
   "scripts": {
     "icon": "electron tools/make-splash.js --icon-only",
-    "prestart": "npm run icon",
+    "ui": "node tools/build-ui.js",
+    "prestart": "npm run icon && npm run ui",
     "start": "electron .",
-    "pretest": "npm run icon",
+    "pretest": "npm run icon && npm run ui",
     "test": "node --test",
+    "preperformance": "npm run ui",
     "performance": "node tools/performance.js",
     "check": "node tools/check.js",
-    "presmoke": "npm run icon",
+    "presmoke": "npm run icon && npm run ui",
     "smoke": "node tools/smoke.js",
     "splash": "electron tools/make-splash.js",
-    "predist": "npm run splash",
+    "predist": "npm run splash && npm run ui",
     "dist": "node tools/build.js"
   },
   "devDependencies": {
     "electron": "43.8.4",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "build": {
     "appId": "local.orbita.workspace",
@@ -31,6 +36,7 @@
     "files": [
       "resources/packs/*.json",
       "src/**/*",
+      "!src/ui/**",
       "languages/*.json",
       "index.html",
       "styles.css",

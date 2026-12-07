@@ -111,8 +111,8 @@ test('serves the interface with the browser bridge and strict security headers',
   assert.match(page.headers['content-security-policy'], /frame-ancestors 'none'/);
   assert.equal(page.headers['x-content-type-options'], 'nosniff');
   assert.equal(page.headers['cache-control'], 'no-store');
-  for (const file of ['/styles.css', '/src/shared/domain/Common.js', '/src/shared/columns/ColumnSchema.js', '/src/shared/graphics/IconLibrary.js', '/src/shared/interop/CsvParser.js', '/src/shared/guide/GuideContent.js', '/src/shared/localization/Translator.js', '/src/renderer/main.js', '/src/renderer/App.js', '/src/renderer/core/Component.js', '/src/web/WebBridge.js', '/app-logo.svg']) assert.equal((await request(file, { headers: { Cookie: cookie } })).status, 200, file);
-  for (const file of ['/main.js', '/package.json', '/src/desktop/main.js', '/src/web/WebServer.js', '/src/shared/index.js', '/src/shared/domain/index.js', '/data/workspace.json', '/..%2fmain.js', '/%2e%2e/main.js', '/src/renderer/../../package.json', '/src/renderer/%2e%2e/%2e%2e/package.json', '/runtime/browser-access-token']) assert.equal((await request(file, { headers: { Cookie: cookie } })).status, 404, file);
+  for (const file of ['/styles.css', '/src/shared/domain/Common.js', '/src/shared/columns/ColumnSchema.js', '/src/shared/graphics/IconLibrary.js', '/src/shared/interop/CsvParser.js', '/src/shared/guide/GuideContent.js', '/src/shared/localization/Translator.js', '/src/renderer/main.js', '/src/web/WebBridge.js', '/app-logo.svg']) assert.equal((await request(file, { headers: { Cookie: cookie } })).status, 200, file);
+  for (const file of ['/main.js', '/package.json', '/src/desktop/main.js', '/src/web/WebServer.js', '/src/shared/index.js', '/src/shared/domain/index.js', '/src/ui/App.js', '/src/ui/main.jsx', '/data/workspace.json', '/..%2fmain.js', '/%2e%2e/main.js', '/src/renderer/../../package.json', '/src/renderer/%2e%2e/%2e%2e/package.json', '/runtime/browser-access-token']) assert.equal((await request(file, { headers: { Cookie: cookie } })).status, 404, file);
 });
 
 test('rejects DNS rebinding, cross-site requests, missing API header and foreign origins', async () => {
