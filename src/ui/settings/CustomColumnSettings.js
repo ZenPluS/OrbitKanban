@@ -35,7 +35,6 @@ export class CustomColumnSettings extends Component {
     draft.issueColumns = this.configuredColumns('issues', draft);
     draft.taskEditorLayout = TaskLayout.normalizeTaskEditorLayout(draft);
     this.app.taskLayout.drawTaskLayoutSettings();
-    this.$('#hours-per-day').closest('.field').hidden = !['tasks', 'issues'].some(kind => ColumnSchema.schemaOf(draft, kind).some(field => field.type === 'effort'));
     this.app.columnEditor.drawColumnEditors();
     this.app.view.refresh('settings-custom-columns');
     this.app.optionLists.drawOptionLists(); this.app.settings.showSettingsTab(this.state.settingsTab);

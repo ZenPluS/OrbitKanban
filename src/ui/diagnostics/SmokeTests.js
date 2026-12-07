@@ -738,6 +738,7 @@ export class SmokeTests extends Component {
         check(workbook.byteLength > 0, 'Excel export handles empty schemas without reviving deleted columns');
         this.state.view = 4; this.app.shell.render(); this.app.settings.showSettingsTab('custom-columns');
         for (const kind of ['tasks', 'issues']) for (const field of ColumnSchema.BUILTIN_FIELDS[kind]) this.$(`#restore-columns-${kind} [data-restore-column="${field.id}"]`).click();
+        check(!this.$('#hours-per-day').closest('.field').hidden, 'Restoring the effort column shows the effort day setting again');
         await this.app.settings.saveSettings();
         check(this.hasColumn('code') && this.hasColumn('status') && this.state.data.tasks.every(task => !task.code && !task.statusId && !task.releaseDate) && this.state.data.issues.every(issue => !issue.code && !issue.incident), 'Explicit restoration restores definitions and settings, never deleted values');
         this.state.view = 3; this.app.shell.render();
