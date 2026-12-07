@@ -1,25 +1,21 @@
 // Organization-local note cards and checklists: search, ordering and saving for TodoBoard, plus the card editor.
+import { createElement } from 'react';
 import { Component } from '../core/Component.js';
 import { ColorMath, TodoLists } from '../shared.js';
+import { TodoEditor } from './TodoEditor.jsx';
 
 export class TodoPage extends Component {
   query = '';
   draggingId = '';
   // Checklist items being saved, by card and item id, with the state the user chose.
   pending = new Map();
-  #style(color) {
-    const { text, header } = ColorMath.readableSurface(color);
-    return `--todo-color:${color};--todo-text:${text};--todo-header:${header}`;
-  }
-  #html(card) {
-    return card.textHtml === undefined ? this.esc(card.text).replace(/\r\n|\r|\n/g, '<br>') : this.app.richText.sanitize(card.textHtml);
-  }
   cardStyle(color) {
     const { text, header } = ColorMath.readableSurface(color);
     return { '--todo-color': color, '--todo-text': text, '--todo-header': header };
   }
+  // Rich text of a card or checklist item; plain text saved by older versions keeps its line breaks.
   noteHtml(card) {
-    return this.#html(card);
+    return card.textHtml === undefined ? this.esc(card.text).replace(/\r\n|\r|\n/g, '<br>') : this.app.richText.sanitize(card.textHtml);
   }
   pendingKey = (cardId, itemId) => `${cardId}\n${itemId}`;
   visibleCards() {
@@ -122,59 +118,30 @@ export class TodoPage extends Component {
   edit(existing) {
     if (!existing && (this.state.data.todos || []).length >= TodoLists.LIMIT) { this.app.notifier.notify("Too many to-do cards.", true); return; }
     const card = existing ? structuredClone(existing) : { id: this.uid(), title: '', text: '', color: TodoLists.PALETTE[(this.state.data.todos || []).length % TodoLists.PALETTE.length], pinned: false, items: [] };
-    this.app.modal.openModal(this.ui`<form id="todo-form" style="${this.esc(this.#style(card.color))}"><div class="todo-form-header"><label class="field"><span class="sr-only">Title</span><input name="title" maxlength="${TodoLists.TITLE_MAX}" value="${this.esc(card.title)}" placeholder="Title" autocomplete="off"></label><button type="button" class="icon-button" data-close aria-label="Close">${this.ico('close')}</button></div>
-      <div class="todo-form-fields">${this.app.fieldEditors.editor('todo-note-editor', "Note", this.#html(card))}
-      <fieldset class="todo-editor-items"><legend>Checklist</legend><div id="todo-editor-items"></div><button type="button" class="button small" id="todo-add-item">${this.ico('plus')}Add item</button></fieldset></div>
-      <div class="todo-form-footer"><button type="button" class="icon-button" id="todo-format" aria-label="Formatting" title="Formatting" aria-expanded="false"><u>A</u></button>${this.app.colorPicker.colorControl(card.color, this.t("Card"), 'id="todo-color"')}<span class="spacer"></span><button type="button" class="button" data-close>Cancel</button><button type="submit" class="button primary">Save card</button></div></form>`);
-    const form = this.$('#todo-form'), list = this.$('#todo-editor-items'), color = this.$('#todo-color'), editor = this.$('#todo-note-editor');
-    this.app.fieldEditors.wireEditors();
-    const toolbar = form.querySelector('.rich-toolbar');
-    toolbar.hidden = true;
-    this.$('#todo-format').onclick = event => {
-      toolbar.hidden = !toolbar.hidden;
-      event.currentTarget.setAttribute('aria-expanded', String(!toolbar.hidden));
-    };
-    editor.setAttribute('data-placeholder', this.t("Note"));
-    form.onkeydown = event => {
-      if (!event.target.matches('#todo-note-editor, .todo-item-text')) return;
-      const commands = { b: 'bold', i: 'italic', u: 'underline' }, command = commands[event.key.toLowerCase()];
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && command) {
-        event.preventDefault();
-        document.execCommand(command, false);
-      }
-    };
-    color.onclick = () => this.app.colorPicker.openColorPicker(color);
-    color.oninput = () => { form.style.cssText = this.#style(color.value); this.app.colorPicker.updateColorControl(color, color.value); };
-    const add = item => {
-      if (list.children.length >= TodoLists.ITEM_LIMIT) { this.app.notifier.notify("Too many checklist items.", true); return; }
-      list.insertAdjacentHTML('beforeend', `<div class="todo-editor-item" data-item-id="${this.esc(item.id)}"><input type="checkbox" aria-label="${this.esc(this.t("Completed"))}" ${item.done ? 'checked' : ''}><div class="editable todo-item-text" contenteditable="true" role="textbox" aria-label="${this.esc(this.t("Checklist item"))}" data-placeholder="${this.esc(this.t("Checklist item"))}">${this.#html(item)}</div><button type="button" class="icon-button" data-remove-item title="${this.esc(this.t("Remove item"))}" aria-label="${this.esc(this.t("Remove item"))}">${this.ico('close')}</button></div>`);
-      this.app.fieldEditors.wireEditable(list.lastElementChild.querySelector('.todo-item-text'));
-    };
-    card.items.forEach(add);
-    this.$('#todo-add-item').onclick = () => { add({ id: this.uid(), text: '', done: false }); list.lastElementChild?.querySelector('.todo-item-text').focus(); };
-    list.onclick = event => event.target.closest('[data-remove-item]')?.closest('.todo-editor-item').remove();
-    form.onsubmit = this.app.notifier.action(async event => {
-      event.preventDefault();
-      const items = [...list.children].map(row => {
-        const element = row.querySelector('.todo-item-text');
-        return { id: row.dataset.itemId, text: element.innerText.trim(), textHtml: this.app.richText.sanitize(element.innerHTML), done: row.querySelector('input[type="checkbox"]').checked };
-      }).filter(item => item.text);
-      if (items.some(item => item.text.length > TodoLists.ITEM_MAX || item.textHtml.length > TodoLists.HTML_MAX)) throw new Error(this.t("The checklist item is too long."));
-      const text = editor.innerText.trim(), textHtml = this.app.richText.sanitize(editor.innerHTML);
-      if (text.length > TodoLists.TEXT_MAX || textHtml.length > TodoLists.HTML_MAX) throw new Error(this.t("The note is too long."));
-      const updated = { ...card, title: form.elements.title.value.trim(), text, textHtml: text ? textHtml : '', color: color.value, items };
-      if (!updated.title && !updated.text && !items.length) throw new Error(this.t("Add a title, note or checklist item."));
-      await this.app.history.commit(next => {
-        next.todos ??= [];
-        const index = next.todos.findIndex(entry => entry.id === card.id);
-        if (existing && index < 0) throw new Error(this.t("This item no longer exists."));
-        if (index >= 0) next.todos[index] = updated; else next.todos.push(updated);
-      });
-      this.$('#modal').close();
-      this.app.shell.rerenderPreservingView();
-      this.app.notifier.notify("Card saved.");
+    this.app.modal.openModal(createElement(TodoEditor, { card, existing: Boolean(existing) }));
+    this.$('#todo-form').elements.title.focus();
+  }
+  // Reads the card editor (TodoEditor) and stores the card, new or edited.
+  async save(form, card, existing) {
+    const editor = form.querySelector('#todo-note-editor');
+    const items = [...form.querySelector('#todo-editor-items').children].map(row => {
+      const element = row.querySelector('.todo-item-text');
+      return { id: row.dataset.itemId, text: element.innerText.trim(), textHtml: this.app.richText.sanitize(element.innerHTML), done: row.querySelector('input[type="checkbox"]').checked };
+    }).filter(item => item.text);
+    if (items.some(item => item.text.length > TodoLists.ITEM_MAX || item.textHtml.length > TodoLists.HTML_MAX)) throw new Error(this.t("The checklist item is too long."));
+    const text = editor.innerText.trim(), textHtml = this.app.richText.sanitize(editor.innerHTML);
+    if (text.length > TodoLists.TEXT_MAX || textHtml.length > TodoLists.HTML_MAX) throw new Error(this.t("The note is too long."));
+    const updated = { ...card, title: form.elements.title.value.trim(), text, textHtml: text ? textHtml : '', color: form.querySelector('#todo-color').value, items };
+    if (!updated.title && !updated.text && !items.length) throw new Error(this.t("Add a title, note or checklist item."));
+    await this.app.history.commit(next => {
+      next.todos ??= [];
+      const index = next.todos.findIndex(entry => entry.id === card.id);
+      if (existing && index < 0) throw new Error(this.t("This item no longer exists."));
+      if (index >= 0) next.todos[index] = updated; else next.todos.push(updated);
     });
-    form.elements.title.focus();
+    this.$('#modal').close();
+    this.app.shell.rerenderPreservingView();
+    this.app.notifier.notify("Card saved.");
   }
   remove(card) {
     this.app.modal.confirmDialog("Delete this card?", "The note and its checklist will be deleted.", async () => {

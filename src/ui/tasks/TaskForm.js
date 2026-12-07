@@ -1,29 +1,8 @@
 // Task form layout and required fields.
 import { Component } from '../core/Component.js';
-import { ColumnSchema, RequiredFields, TaskLayout } from '../shared.js';
+import { ColumnSchema, TaskLayout } from '../shared.js';
 
 export class TaskForm extends Component {
-  // Marks each editor control's container with the field id, so layouts, designers and required checks can find it.
-  tagFormFields(form, kind) {
-    for (const field of ColumnSchema.schemaOf(this.state.data.settings, kind)) {
-      const element = field.type === 'richtext' ? document.getElementById(field.builtin ? `${field.id}-editor` : `editor-${field.id}`) :
-        field.property ? form.elements[field.property] : form.querySelector(`[data-choice-field="${CSS.escape(field.id)}"], [data-reference-field="${CSS.escape(field.id)}"], [name="${CSS.escape(field.id)}"]`);
-      const container = element?.closest?.('.field');
-      if (container) container.dataset.formField = field.id;
-    }
-    if (kind !== 'tasks') return;
-    const effort = form.elements.days?.closest('.field');
-    if (effort) {
-      const group = document.createElement('div');
-      group.className = 'form-grid task-effort-fields';
-      group.dataset.formField = 'effort';
-      effort.before(group);
-      group.append(effort, form.elements.hours.closest('.field'));
-    }
-    form.elements.hidden.closest('.field').dataset.formField = 'hidden';
-    const matches = form.querySelector('#match-preview');
-    if (matches) matches.dataset.formField = 'matches';
-  }
   // Fields flow row by row like grid auto placement; explicit rows let rich-text rows take the spare height.
   #placeSectionFields(fields, columnCount, isRich) {
     let row = 0, column = 0;
@@ -93,31 +72,6 @@ export class TaskForm extends Component {
     });
   }
   #REQUIRED_CONTROLS = 'input:not([type="hidden"]):not([type="checkbox"]), select, [contenteditable="true"], [data-choice-field]';
-  markRequiredFields(form, kind) {
-    for (const id of RequiredFields.requiredOf(this.state.data.settings, kind)) {
-      const container = form.querySelector(`[data-form-field="${CSS.escape(id)}"]`);
-      if (!container || container.closest('.task-edit-pool')) continue;
-      container.dataset.required = 'true';
-      const host = container.querySelector('.field-label, .task-effort-label, label[for], legend') || container;
-      const text = [...host.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
-      const mark = document.createElement('span');
-      mark.className = 'required-mark';
-      mark.setAttribute('aria-hidden', 'true');
-      mark.title = this.t("Required");
-      mark.textContent = '*';
-      if (text) { const label = document.createElement('span'); text.replaceWith(label); label.append(text, mark); } else host.prepend(mark);
-      container.querySelectorAll(this.#REQUIRED_CONTROLS).forEach(control => control.setAttribute('aria-required', 'true'));
-    }
-    const clear = event => this.#clearRequiredError(event.target.closest?.('[data-required]'));
-    form.addEventListener('input', clear);
-    form.addEventListener('change', clear);
-  }
-  #clearRequiredError(container) {
-    if (!container?.classList.contains('is-invalid')) return;
-    container.classList.remove('is-invalid');
-    container.querySelectorAll('.field-error').forEach(error => error.remove());
-    container.querySelectorAll('[aria-invalid]').forEach(control => { control.removeAttribute('aria-invalid'); control.removeAttribute('aria-describedby'); });
-  }
   // Mandatory fields are checked only where they appear on the form, like business-required fields in a model-driven form.
   missingRequiredFields(form, kind, emptyWhen = {}) {
     const entries = new FormData(form), schema = ColumnSchema.schemaOf(this.state.data.settings, kind);
@@ -140,22 +94,5 @@ export class TaskForm extends Component {
     missing[0].scrollIntoView({ block: 'nearest' });
     missing[0].querySelector(this.#REQUIRED_CONTROLS)?.focus();
     throw new Error(this.app.transfer.fillText("Fill in the required fields: {0}.", names.join(', ')));
-  }
-  checkRequiredFields(form, kind, emptyWhen = {}) {
-    form.querySelectorAll('[data-required="true"]').forEach(container => this.#clearRequiredError(container));
-    const missing = this.missingRequiredFields(form, kind, emptyWhen);
-    for (const container of missing) {
-      const error = document.createElement('small');
-      error.className = 'field-error';
-      error.id = `required-error-${this.uid()}`;
-      error.textContent = this.t("This field is required.");
-      container.classList.add('is-invalid');
-      container.append(error);
-      container.querySelectorAll(this.#REQUIRED_CONTROLS).forEach(control => {
-        control.setAttribute('aria-invalid', 'true');
-        control.setAttribute('aria-describedby', error.id);
-      });
-    }
-    if (missing.length) this.reportMissingFields(missing, kind);
   }
 }
