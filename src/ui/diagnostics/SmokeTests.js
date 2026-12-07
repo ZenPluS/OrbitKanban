@@ -652,7 +652,7 @@ export class SmokeTests extends Component {
         check(!this.$('#color-picker') && button.value === initial && this.state.settingsDraft.statuses[0].color === initial && document.activeElement === button && button.getAttribute('aria-expanded') === 'false', 'Escape restores the original color, expanded state and trigger focus');
         button.click(); enterColor('#000000');
         for (const [id, value] of [['hue', 220], ['s', 100], ['v', 100]]) {
-          const slider = this.$(`#color-${id}`); slider.value = value; slider.dispatchEvent(new Event('input'));
+          typeInto(this.$(`#color-${id}`), value);
         }
         check(button.value === '#0055ff' && this.$('#color-hue-value').textContent === '220\u00b0', 'Hue, saturation and brightness controls preserve hue through black');
         this.$('.color-original').click();
@@ -1030,7 +1030,7 @@ export class SmokeTests extends Component {
         const firstPredecessor = this.state.data.tasks.find(task => !task.hidden && task.id !== editedId && /^ORB-\d+$/.test(task.code) && !ColumnCleanup.successorIndex(this.state.data.tasks, taskFields.parent.id).has(task.id));
         this.$(`#task-form [data-choice-field="${taskFields.parent.id}"]`).click();
         check(this.$('#tag-menu .reference-search') && !referenceMenuIds().includes(editedId) && referenceMenuIds().includes(firstPredecessor.id), "The predecessor picker lists the other tasks but never the task itself");
-        this.$('#tag-menu .reference-search').value = `${firstPredecessor.code} `; this.$('#tag-menu .reference-search').dispatchEvent(new Event('input'));
+        typeInto(this.$('#tag-menu .reference-search'), `${firstPredecessor.code} `);
         const shownOptions = [...document.querySelectorAll('#tag-menu [data-search]')].filter(option => !option.hidden);
         check(shownOptions.length >= 1 && shownOptions.length < referenceMenuIds().length && shownOptions.some(option => option.querySelector(`input[value="${firstPredecessor.id}"]`)) && getComputedStyle(document.querySelector('#tag-menu [data-search][hidden]')).display === 'none', "Searching the predecessor picker filters tasks by code");
         this.$(`#tag-menu input[value="${firstPredecessor.id}"]`).checked = true;
@@ -1632,11 +1632,12 @@ export class SmokeTests extends Component {
       check(smokeTask().tagIds.length === 2, "Saving a task tab preserves the tags in the list");
       smokeRow().querySelector('.task-tags-button').click();
       document.querySelector(`.tag-choice input[value="${tagOne}"]`).click();
-      const submitTagChanges = this.$('#tag-menu').onsubmit;
+      const tagMenu = this.$('#tag-menu');
       const externalTag = this.state.data.settings.tags[0].id, externalSnapshot = await this.workspaceApi.load();
       externalSnapshot.data.tasks.find(task => task.id === smokeTask().id).tagIds.push(externalTag);
       await this.workspaceApi.save(externalSnapshot.data, this.state.activeOrganizationId, undefined, externalSnapshot.revision);
-      await submitTagChanges(new Event('submit', { cancelable: true }));
+      tagMenu.requestSubmit();
+      await waitFor(() => !this.state.saving && !this.$('#tag-menu'));
       check(smokeTask().tagIds.includes(externalTag) && !smokeTask().tagIds.includes(tagOne) && smokeTask().tagIds.includes(tagTwo), 'Tag dropdown preserves additions made concurrently in other windows');
       await this.app.history.commit(next => { next.tasks.find(task => task.id === smokeTask().id).tagIds = [tagOne, tagTwo]; });
       this.app.shell.rerenderPreservingView();
