@@ -1,6 +1,8 @@
 // Saved views and ready-made release views of the task list.
+import { createElement } from 'react';
 import { Component } from '../core/Component.js';
 import { ColumnFilters, Common, NavigationSections } from '../shared.js';
+import { SavedViewsDialog } from './SavedViewsDialog.jsx';
 
 export class SavedViews extends Component {
   // Every release date gets a ready-made view; ids are "release:<date>" ("release:" for tasks without a date) and are never stored.
@@ -90,33 +92,23 @@ export class SavedViews extends Component {
     this.app.shell.render();
     this.app.notifier.notify(this.app.transfer.fillText("View “{0}” applied.", saved.name));
   }
-  #renderSavedViewList() {
-    const list = this.$('#saved-view-list');
-    if (!list) return;
-    const savedViews = this.state.data.settings.savedViews || [];
-    list.innerHTML = savedViews.length ? savedViews.map(saved => `<article class="saved-view-item"><div class="saved-view-info"><strong>${this.esc(saved.name)}</strong><small>${this.esc(this.savedViewSummary(saved))}</small></div><button type="button" class="button small primary" data-view-action="apply" data-view-id="${this.esc(saved.id)}">${this.esc(this.t("Open"))}</button><button type="button" class="button small" data-view-action="update" data-view-id="${this.esc(saved.id)}">${this.esc(this.t("Update"))}</button><button type="button" class="button small danger" data-view-action="delete" data-view-id="${this.esc(saved.id)}" aria-label="${this.esc(this.app.transfer.fillText("Delete view {0}", saved.name))}">${this.ico('close')}</button></article>`).join('') : `<p class="backup-empty">${this.esc(this.t("You have not saved any views yet."))}</p>`;
+  // Button of a view in the saved views dialog: open, update with the current view, or delete after confirmation.
+  async savedViewAction(action, id) {
+    const saved = (this.state.data.settings.savedViews || []).find(item => item.id === id);
+    if (!saved) throw new Error(this.t("The saved view no longer exists."));
+    if (action === 'apply') return this.applySavedView(saved.id);
+    if (action === 'update') return this.saveSavedView(saved.name, saved.id);
+    if (action === 'delete') this.app.modal.confirmDialog("Delete the saved view?", saved.name, async () => {
+      await this.app.history.commit(next => {
+        next.settings.savedViews = (next.settings.savedViews || []).filter(item => item.id !== saved.id);
+        NavigationSections.normalizeNavigation(next.settings);
+      });
+      if (this.state.activeSavedViewId === saved.id) this.state.activeSavedViewId = '';
+      this.app.shell.rerenderPreservingView();
+      this.app.notifier.notify("View deleted.");
+    });
   }
   openSavedViews() {
-    this.app.modal.openModal(this.ui`<div class="modal-heading"><div><div class="eyebrow">${this.esc(this.t("TASK"))}</div><h2>${this.esc(this.t("Saved views"))}</h2></div><button type="button" class="icon-button" data-close aria-label="Close">${this.ico('close')}</button></div><p class="section-description">${this.esc(this.t("Save filters, sorting and columns to reapply them in one click. Views belong to this organization only."))}</p><p class="filter-note">${this.esc(this.t("A view for every release date is created automatically: you find them in the views menu, under “Upcoming releases” and “Past releases”."))}</p><form id="saved-view-form" class="form-grid"><label class="field full">${this.esc(this.t("View name"))}<input name="name" maxlength="60" required autocomplete="off" placeholder="${this.esc(this.t("e.g. Next release"))}"></label><div class="modal-actions full"><span class="spacer"></span><button type="submit" class="button primary">${this.esc(this.t("Save current view"))}</button></div></form><div class="saved-view-list" id="saved-view-list"></div>`);
-    const form = this.$('#saved-view-form');
-    form.onsubmit = this.app.notifier.action(async event => { event.preventDefault(); await this.saveSavedView(new FormData(form).get('name')); });
-    this.$('#saved-view-list').onclick = this.app.notifier.action(async event => {
-      const button = event.target.closest('[data-view-action]');
-      if (!button) return;
-      const saved = (this.state.data.settings.savedViews || []).find(item => item.id === button.dataset.viewId);
-      if (!saved) throw new Error(this.t("The saved view no longer exists."));
-      if (button.dataset.viewAction === 'apply') return this.applySavedView(saved.id);
-      if (button.dataset.viewAction === 'update') return this.saveSavedView(saved.name, saved.id);
-      if (button.dataset.viewAction === 'delete') this.app.modal.confirmDialog("Delete the saved view?", saved.name, async () => {
-        await this.app.history.commit(next => {
-          next.settings.savedViews = (next.settings.savedViews || []).filter(item => item.id !== saved.id);
-          NavigationSections.normalizeNavigation(next.settings);
-        });
-        if (this.state.activeSavedViewId === saved.id) this.state.activeSavedViewId = '';
-        this.app.shell.rerenderPreservingView();
-        this.app.notifier.notify("View deleted.");
-      });
-    });
-    this.#renderSavedViewList();
+    this.app.modal.openModal(createElement(SavedViewsDialog));
   }
 }
