@@ -1,4 +1,4 @@
-// Organization switching, creation and management.
+// Organization switching, creation and management; OrganizationsPanel draws the creation form and its logo.
 import { Component } from '../core/Component.js';
 
 export class OrganizationManager extends Component {
@@ -23,37 +23,42 @@ export class OrganizationManager extends Component {
     this.$('#create-organization-section').open = true;
     this.$('#organizations-panel').scrollIntoView({ block: 'start' });
   }
-  wireOrganizationCreation() {
-    const form = this.$('#create-organization'), fileInput = this.$('#create-logo-file'), preview = this.$('#create-logo-preview'), result = this.$('#create-logo-result');
-    let logo = '', palette;
-    fileInput.onchange = this.app.notifier.action(async () => {
-      const file = fileInput.files[0];
-      if (!file) return;
-      fileInput.disabled = true;
-      form.querySelector('[type=submit]').disabled = true;
-      result.textContent = this.t("Loading image…");
-      try {
-        const processed = await this.app.logo.processLogo(file);
-        if (!fileInput.isConnected) return;
-        logo = processed.logo; palette = processed.palette;
-        preview.innerHTML = `<img src="${logo}" alt="${this.esc(this.t("New organization logo"))}"><div class="theme-swatches">${this.app.themes.themeFields.map(([key, label]) => `<i style="background:${palette[key]}" title="${this.t(label)}: ${palette[key]}"></i>`).join('')}</div>`;
-        result.textContent = this.t("Logo ready: the theme will be applied to the new organization.");
-      } catch (error) { result.textContent = this.t(error.message); throw error; }
-      finally { fileInput.disabled = false; fileInput.value = ''; form.querySelector('[type=submit]').disabled = false; }
-    });
-    this.$('#clear-create-logo').onclick = () => { logo = ''; palette = undefined; preview.innerHTML = ''; result.textContent = ''; };
-    form.onsubmit = this.app.notifier.action(async event => {
-      event.preventDefault();
-      if (fileInput.disabled) throw new Error(this.t("Loading image…"));
-      const fields = new FormData(form);
-      const payload = { name: fields.get('name').trim(), language: fields.get('language'), logo, palette, demo: fields.has('demo') };
-      await this.app.settings.withSavedSettings(async () => {
-        await this.organizationAction('create', payload);
-        this.app.notifier.notify("Organization created.");
-      });
-    });
+  #creation = null;
+  // Logo chosen for the organization being created in the settings draft, with its theme colors and loading message.
+  creation() {
+    const creation = this.#creation;
+    return creation?.draft === this.state.settingsDraft ? creation : { draft: this.state.settingsDraft, logo: '', palette: undefined, busy: false, result: '' };
   }
-  // The menu stays on the open organization until the switch is saved; it is controlled by the state.
+  #setCreation(changes) {
+    this.#creation = { ...this.creation(), ...changes };
+    this.app.view.refresh('settings-organizations');
+  }
+  chooseCreationLogo = this.app.notifier.action(async event => {
+    const fileInput = event.target, file = fileInput.files[0], draft = this.state.settingsDraft;
+    if (!file) return;
+    this.#setCreation({ busy: true, result: this.t("Loading image…") });
+    try {
+      const processed = await this.app.logo.processLogo(file);
+      if (!fileInput.isConnected || this.state.settingsDraft !== draft) return;
+      this.#setCreation({ logo: processed.logo, palette: processed.palette, result: this.t("Logo ready: the theme will be applied to the new organization.") });
+    } catch (error) { if (fileInput.isConnected && this.state.settingsDraft === draft) this.#setCreation({ result: this.t(error.message) }); throw error; }
+    finally {
+      fileInput.value = '';
+      if (fileInput.isConnected && this.state.settingsDraft === draft) this.#setCreation({ busy: false });
+    }
+  });
+  clearCreationLogo = () => this.#setCreation({ logo: '', palette: undefined, result: '' });
+  createOrganization = this.app.notifier.action(async event => {
+    event.preventDefault();
+    const { logo, palette, busy } = this.creation();
+    if (busy) throw new Error(this.t("Loading image…"));
+    const fields = new FormData(event.target);
+    const payload = { name: fields.get('name').trim(), language: fields.get('language'), logo, palette, demo: fields.has('demo') };
+    await this.app.settings.withSavedSettings(async () => {
+      await this.organizationAction('create', payload);
+      this.app.notifier.notify("Organization created.");
+    });
+  });  // The menu stays on the open organization until the switch is saved; it is controlled by the state.
   switchOrganization = this.app.notifier.action(async event => {
     const id = event.target.value;
     await this.app.settings.withSavedSettings(() => this.organizationAction('switch', { id }));

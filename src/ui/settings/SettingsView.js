@@ -20,16 +20,15 @@ export class SettingsView extends Component {
   // Written outside React rendering: the font samples draw their cards with ViewRoot.markup.
   prepareSections() {
     this.sections = {
-      navigation: this.app.navigationSettings.navigationPanel(), fonts: this.app.fontSettings.fontSizePanel(), taskLayout: this.app.taskLayout.taskLayoutPanel(),
-      customColumns: this.app.customColumns.customColumnsPanel(), transfer: this.app.transfer.transferPanel(), packs: this.app.packs.panel(), updates: this.app.updates.updatesPanel()
+      fonts: this.app.fontSettings.fontSizePanel(), taskLayout: this.app.taskLayout.taskLayoutPanel(),
+      customColumns: this.app.customColumns.customColumnsPanel(), transfer: this.app.transfer.transferPanel(), packs: this.app.packs.panel()
     };
     this.generation++;
   }
   // Runs after the page is drawn: the controllers fill and wire the parts they still draw as markup.
   wireSettings() {
-    this.app.settings.showSettingsTab(this.state.settingsTab); this.app.updates.wireUpdates();
-    this.app.optionLists.drawOptionLists(); this.app.navigationSettings.drawNavigation(); this.app.themes.drawThemes(); this.app.logo.drawLogoPreview(); this.app.organizationManager.wireOrganizationCreation(); this.app.fontSettings.wireFontSizes(); this.app.languages.wireLanguages();
-    this.app.logo.wireLogoShape();
+    this.app.settings.showSettingsTab(this.state.settingsTab);
+    this.app.optionLists.drawOptionLists(); this.app.themes.drawThemes(); this.app.fontSettings.wireFontSizes();
     this.app.packs.wire();
     this.app.columnEditor.columnEditor(this.$('#columns-editor'), this.state.settingsDraft.taskColumns, 'tasks', this.state.settingsDraft);
     this.app.customColumns.wireCustomColumns();
@@ -44,18 +43,15 @@ export class SettingsView extends Component {
   });
   discard = () => { this.app.shell.render(); this.app.notifier.notify("Changes discarded."); };
   deleteOrganization = () => this.app.modal.confirmDialog("Delete this organization?", "All its data, logo and settings will be deleted. Other organizations will not be changed. Export a backup first.", () => this.app.organizationManager.organizationAction('delete', { id: this.state.activeOrganizationId }));
-  loadLogo = this.app.notifier.action(async () => {
-    const logoFile = document.getElementById('logo-file'), logoResult = document.getElementById('logo-result'), logoShape = document.getElementById('logo-shape'), removeLogo = document.getElementById('remove-logo');
-    const file = logoFile.files[0];
+  loadLogo = this.app.notifier.action(async event => {
+    const logoFile = event.target, file = logoFile.files[0];
     if (!file) return;
-    logoFile.disabled = true;
-    logoShape.disabled = removeLogo.disabled = true;
-    logoResult.textContent = this.t("Loading image…");
-    const draft = this.state.settingsDraft;
+    const draft = this.state.settingsDraft, current = () => logoFile.isConnected && this.state.settingsDraft === draft;
+    this.app.logo.setStatus({ busy: true, result: this.t("Loading image…") });
     try {
       const { logo, palette } = await this.app.logo.processLogo(file);
       const cropped = await this.app.logo.cropLogo(logo, draft.logoShape ?? 'none');
-      if (this.state.settingsDraft !== draft || !logoFile.isConnected) return;
+      if (!current()) return;
       draft.logoSource = logo;
       draft.logo = cropped;
       let theme = draft.themes.find(theme => theme.id === 'organization-logo');
@@ -65,15 +61,14 @@ export class SettingsView extends Component {
       }
       for (const [key] of this.app.themes.themeFields) theme[key] = palette[key];
       draft.themeId = theme.id;
-      this.app.logo.drawLogoPreview(); this.app.themes.drawThemes(); this.app.settings.refreshSettingsState();
-      logoResult.textContent = this.t("Logo loaded and theme previewed. Save settings to keep them.");
-    } catch (error) { logoResult.textContent = this.t(error.message); throw error; }
+      this.app.logo.setStatus({ result: this.t("Logo loaded and theme previewed. Save settings to keep them.") }); this.app.themes.drawThemes(); this.app.settings.refreshSettingsState();
+    } catch (error) { if (current()) this.app.logo.setStatus({ result: this.t(error.message) }); throw error; }
     finally {
-      logoFile.disabled = removeLogo.disabled = false; logoFile.value = '';
-      if (logoFile.isConnected && this.state.settingsDraft === draft) this.app.logo.drawLogoPreview();
+      logoFile.value = '';
+      if (current()) this.app.logo.setStatus({ busy: false });
     }
   });
-  removeLogo = () => { Object.assign(this.state.settingsDraft, { logo: '', logoSource: '', logoShape: 'none' }); this.app.logo.drawLogoPreview(); this.$('#logo-result').textContent = ''; this.app.settings.refreshSettingsState(); };
+  removeLogo = () => { Object.assign(this.state.settingsDraft, { logo: '', logoSource: '', logoShape: 'none' }); this.app.logo.setStatus({ result: '' }); this.app.settings.refreshSettingsState(); };
   addTheme = () => {
     const theme = structuredClone(this.state.settingsDraft.themes.find(t => t.id === this.state.settingsDraft.themeId));
     theme.id = this.uid(); theme.name = this.t("My theme"); this.state.settingsDraft.themes.push(theme); this.state.settingsDraft.themeId = theme.id;

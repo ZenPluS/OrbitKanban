@@ -7,11 +7,13 @@ import { UnsavedBanner } from './UnsavedBanner.jsx';
 import { LegacySection } from './LegacySection.jsx';
 import { OrganizationsPanel } from './OrganizationsPanel.jsx';
 import { IdentityPanel } from './IdentityPanel.jsx';
+import { NavigationPanel } from './NavigationPanel.jsx';
 import { LanguagesPanel } from './LanguagesPanel.jsx';
 import { ThemesPanel } from './ThemesPanel.jsx';
 import { ListColumnsPanel } from './ListColumnsPanel.jsx';
 import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
+import { UpdatesPanel } from './UpdatesPanel.jsx';
 
 export function SettingsPage() {
   const { settingsView } = useApp();
@@ -42,7 +44,7 @@ function SettingsContent() {
         <div className="settings-panels">
           <OrganizationsPanel />
           <IdentityPanel />
-          <LegacySection markup={sections.navigation} />
+          <NavigationPanel />
           <LanguagesPanel />
           <ThemesPanel />
           <LegacySection markup={sections.fonts} />
@@ -53,7 +55,7 @@ function SettingsContent() {
           <LegacySection markup={sections.transfer} />
           <StoragePanel />
           <LegacySection markup={sections.packs} />
-          <LegacySection markup={sections.updates} />
+          <UpdatesPanel />
           <div id="choice-settings-panels" />
         </div>
       </div>

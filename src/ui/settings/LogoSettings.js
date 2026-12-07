@@ -1,16 +1,20 @@
-// Organization logo settings.
+// Organization logo settings: OrganizationLogo draws the preview and crop of the draft, this class loads, crops and converts the images.
 import { Component } from '../core/Component.js';
 import { LogoCrop, ThemeGenerator } from '../shared.js';
 
 export class LogoSettings extends Component {
-  drawLogoPreview() {
-    this.$('#logo-preview').innerHTML = this.state.settingsDraft.logo ? `<img src="${this.state.settingsDraft.logo}" alt="${this.esc(this.t("Organization logo"))}">` : `<span class="muted">${this.t("No logo")}</span>`;
-    const shape = this.$('#logo-shape');
-    shape.value = this.state.settingsDraft.logoShape ?? 'none';
-    shape.disabled = !this.state.settingsDraft.logo || this.$('#logo-file').disabled;
+  #status = null;
+  // Loading and cropping state of the logo in the settings draft: a new draft starts idle with no message.
+  status() {
+    const status = this.#status;
+    return status?.draft === this.state.settingsDraft ? status : { draft: this.state.settingsDraft, busy: false, pending: null, result: '' };
   }
-  shapeOptions() {
-    return LogoCrop.shapes.map(shape => `<option value="${shape.id}">${this.esc(this.t(shape.name))}</option>`).join('');
+  setStatus(changes) {
+    this.#status = { ...this.status(), ...changes };
+    this.drawLogoPreview();
+  }
+  drawLogoPreview() {
+    this.app.view.refresh('settings-logo');
   }
   async cropLogo(source, shape) {
     if (!LogoCrop.valid(shape)) throw new Error(this.t("Invalid logo shape."));
@@ -28,27 +32,20 @@ export class LogoSettings extends Component {
     if (logo.length > 1500000) throw new Error(this.t("The logo image is too large after conversion."));
     return logo;
   }
-  wireLogoShape() {
-    const select = this.$('#logo-shape'), file = this.$('#logo-file'), result = this.$('#logo-result'), remove = this.$('#remove-logo');
-    select.onchange = this.app.notifier.action(async () => {
-      const draft = this.state.settingsDraft, source = draft.logoSource || draft.logo, shape = select.value;
-      select.disabled = file.disabled = remove.disabled = true;
-      result.textContent = this.t("Loading image…");
-      try {
-        const logo = await this.cropLogo(source, shape);
-        if (this.state.settingsDraft !== draft || !select.isConnected) return;
-        draft.logoSource = source;
-        draft.logoShape = shape;
-        draft.logo = logo;
-        result.textContent = this.t("Logo crop previewed. Save settings to keep it.");
-        this.app.settings.refreshSettingsState();
-      } catch (error) { result.textContent = this.t(error.message); throw error; }
-      finally {
-        file.disabled = remove.disabled = false;
-        if (select.isConnected && this.state.settingsDraft === draft) this.drawLogoPreview();
-      }
-    });
-  }
+  changeShape = this.app.notifier.action(async event => {
+    const select = event.target, draft = this.state.settingsDraft, source = draft.logoSource || draft.logo, shape = select.value;
+    this.setStatus({ busy: true, pending: shape, result: this.t("Loading image…") });
+    try {
+      const logo = await this.cropLogo(source, shape);
+      if (this.state.settingsDraft !== draft || !select.isConnected) return;
+      draft.logoSource = source;
+      draft.logoShape = shape;
+      draft.logo = logo;
+      this.setStatus({ result: this.t("Logo crop previewed. Save settings to keep it.") });
+      this.app.settings.refreshSettingsState();
+    } catch (error) { if (this.state.settingsDraft === draft) this.setStatus({ result: this.t(error.message) }); throw error; }
+    finally { if (this.state.settingsDraft === draft) this.setStatus({ busy: false, pending: null }); }
+  });
   async decodeImage(file) {
     if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'].includes(file.type)) throw new Error(this.t("Choose a PNG, JPEG, WebP, GIF or BMP image."));
     if (file.size > 15 * 1024 * 1024) throw new Error(this.t("The image is too large. The limit is 15 MB."));

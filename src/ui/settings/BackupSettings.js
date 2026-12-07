@@ -1,7 +1,9 @@
-// Daily backup list and restore.
+// Daily backup list and restore: StoragePanel draws the list loaded here.
 import { Component } from '../core/Component.js';
 
 export class BackupSettings extends Component {
+  // Backups listed for the settings draft they were loaded for; a new draft draws an empty list until they load again.
+  list = null;
   constructor(app) {
     super(app);
     this.loadBackupList = this.loadBackupList.bind(this);
@@ -10,13 +12,17 @@ export class BackupSettings extends Component {
     const requestId = ++this.state.backupRequest;
     const result = await this.workspaceApi.backups('list');
     if (requestId !== this.state.backupRequest || !this.$('#backup-list')) return;
-    this.$('#backup-status').textContent = this.app.transfer.fillText("Backups available: {0} of {1}.", result.backups.length, result.retention);
-    this.$('#backup-list').innerHTML = result.backups.length ? result.backups.map(backup => {
-      const date = new Date(`${backup.date}T12:00:00`);
-      const label = Number.isNaN(date.getTime()) ? backup.date : date.toLocaleDateString(this.locale(), { weekday: 'short', day: '2-digit', month: 'long', year: 'numeric' });
-      const size = backup.size >= 1024 * 1024 ? `${(backup.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(backup.size / 1024))} KB`;
-      return `<article class="backup-item"><div class="backup-info"><strong>${this.esc(label)}</strong><small>${this.esc(size)} · ${this.esc(backup.fileName)}</small></div><button type="button" class="button small danger" data-restore-backup="${this.esc(backup.fileName)}">${this.esc(this.t("Restore…"))}</button></article>`;
-    }).join('') : `<p class="backup-empty">${this.esc(this.t("No automatic backups are available yet."))}</p>`;
+    this.list = { draft: this.state.settingsDraft, backups: result.backups, retention: result.retention };
+    this.app.view.refresh('settings-backups');
+  }
+  backupsOfDraft() {
+    return this.list?.draft === this.state.settingsDraft ? this.list : null;
+  }
+  describeBackup(backup) {
+    const date = new Date(`${backup.date}T12:00:00`);
+    const label = Number.isNaN(date.getTime()) ? backup.date : date.toLocaleDateString(this.locale(), { weekday: 'short', day: '2-digit', month: 'long', year: 'numeric' });
+    const size = backup.size >= 1024 * 1024 ? `${(backup.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(backup.size / 1024))} KB`;
+    return { label, size };
   }
   restoreDailyBackup(fileName) {
     const date = fileName.slice(0, 10);
