@@ -1977,9 +1977,9 @@ export class SmokeTests extends Component {
       await waitFor(() => !this.state.saving && !this.$('#modal').open);
       const smokeGroup = this.state.data.groups.find(group => group.name === 'Smoke group activity');
       check(smokeGroup && smokeGroup.taskIds.join() === bulkThree.id && this.app.richText.plain(smokeGroup.description) === 'Smoke group description' && groupCard(smokeGroup.id)?.querySelector('.group-description') && this.$('#toast').textContent === this.t("Group saved.") && (await this.workspaceApi.load()).data.groups.some(group => group.id === smokeGroup.id), "A new group is saved with its description and tasks");
-      this.$('#group-search').value = 'BULK-3'; this.$('#group-search').dispatchEvent(new Event('input'));
+      typeInto(this.$('#group-search'), 'BULK-3');
       check([...document.querySelectorAll('.group-card')].map(card => card.dataset.group).join() === smokeGroup.id, "Group search also matches the tasks of each group");
-      this.$('#group-search').value = ''; this.$('#group-search').dispatchEvent(new Event('input'));
+      typeInto(this.$('#group-search'), '');
       groupCard('smoke-bulk-group').querySelector(`[data-group-task="${CSS.escape(bulkOne.id)}"]`).click();
       const groupPicker = () => this.$('#task-form [data-choice-picker="task-groups"]'), groupMenuBox = id => this.$(`#tag-menu input[name="tagIds"][value="${CSS.escape(id)}"]`);
       check(this.$('#task-form .task-groups-picker') && groupPicker().textContent.includes('Smoke bulk group') && !groupPicker().textContent.includes('Smoke group activity'), "The task editor shows the groups of the task");
