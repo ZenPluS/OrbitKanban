@@ -1,6 +1,8 @@
 // Settings draft, tabs, navigation and saving.
+import { createElement } from 'react';
 import { Component } from '../core/Component.js';
 import { ColumnCleanup, ColumnSchema, ColumnValidator, NavigationSections, TaskLayout } from '../shared.js';
+import { SettingsSavePrompt } from './SettingsSavePrompt.jsx';
 
 export class SettingsController extends Component {
   constructor(app) {
@@ -110,19 +112,16 @@ export class SettingsController extends Component {
       throw error;
     }
   }
-  #settingsPrompts = {
-    switch: ["Save settings before switching organization?", "You have unsaved changes. Save or discard them before switching organization.", "Discard and switch", "Save and switch"],
-    transfer: ["Save settings before continuing?", "You have unsaved changes: export and import use the saved settings. Save or discard them before continuing.", "Discard and continue", "Save and continue"]
-  };
   async withSavedSettings(callback, purpose = 'switch') {
     if (this.app.packs.busy) { this.app.notifier.notify("Appearance packs are loading.", true); return; }
     if (this.state.saving || this.state.organizationBusy) { this.app.notifier.notify("A save is in progress. Please try again in a moment.", true); return; }
     if (this.$('#logo-file')?.disabled || this.$('#theme-image-file')?.disabled || this.$('#create-logo-file')?.disabled) { this.app.notifier.notify("Loading image…", true); return; }
     if (!this.settingsChanged()) { await callback(); return; }
-    const [title, message, discard, save] = this.#settingsPrompts[purpose].map(text => this.t(text));
-    this.app.modal.openModal(`<div class="modal-heading"><h2>${title}</h2></div><p class="confirm-message">${message}</p><div class="modal-actions"><button class="button" data-close>${this.t("Cancel")}</button><button class="button" id="discard-switch">${discard}</button><button class="button primary" id="save-switch">${save}</button></div>`);
-    this.$('#discard-switch').onclick = this.app.notifier.action(async () => { this.$('#modal').close(); this.app.shell.render(); await callback(); });
-    this.$('#save-switch').onclick = this.app.notifier.action(async () => { await this.saveSettings(); this.$('#modal').close(); this.app.shell.render(); await callback(); });
+    this.app.modal.openModal(createElement(SettingsSavePrompt, {
+      purpose,
+      onDiscard: async () => { this.$('#modal').close(); this.app.shell.render(); await callback(); },
+      onSave: async () => { await this.saveSettings(); this.$('#modal').close(); this.app.shell.render(); await callback(); }
+    }));
   }
   openSettingsTab(id) {
     this.state.view = 4;
