@@ -2809,7 +2809,7 @@ export class SmokeTests extends Component {
         const transfer = new DataTransfer();
         transfer.items.add(new File([typeof content === 'string' ? content : JSON.stringify(content)], name, { type: 'application/json' }));
         this.$('#organization-file').files = transfer.files;
-        this.$('#organization-file').dispatchEvent(new Event('change'));
+        this.$('#organization-file').dispatchEvent(new Event('change', { bubbles: true }));
       };
       const importDialogOpen = () => this.$('#modal').open && Boolean(this.$('#organization-import-form'));
       if (this.state.activeOrganizationId !== firstOrganizationId) await this.app.organizationManager.organizationAction('switch', { id: firstOrganizationId });

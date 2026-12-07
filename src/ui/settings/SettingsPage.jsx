@@ -14,6 +14,7 @@ import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
 import { AppearancePanel } from './AppearancePanel.jsx';
 import { FontSizePanel } from './FontSizePanel.jsx';
+import { OrganizationTransferPanel } from '../transfer/OrganizationTransferPanel.jsx';
 
 export function SettingsPage() {
   const { settingsView } = useApp();
@@ -52,7 +53,7 @@ function SettingsContent() {
           <ListColumnsPanel />
           <LegacySection markup={sections.customColumns} />
           <BrowserPanel />
-          <LegacySection markup={sections.transfer} />
+          <OrganizationTransferPanel />
           <StoragePanel />
           <AppearancePanel />
           <LegacySection markup={sections.updates} />
