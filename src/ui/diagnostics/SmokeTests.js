@@ -1327,7 +1327,7 @@ export class SmokeTests extends Component {
         await waitFor(() => !this.state.saving && !this.state.data.todos.find(entry => entry.id === card.id).pinned);
         check(!row().classList.contains('is-pinned') && row().querySelector('[data-todo-pin]').getAttribute('aria-pressed') === 'false' && !this.$('.todo-grid-label'),
           'Unpinning restores the outlined pushpin and removes the empty pinned area');
-        this.$('#todo-search').value = 'First item'; this.$('#todo-search').dispatchEvent(new Event('input'));
+        typeInto(this.$('#todo-search'), 'First item');
         check(Boolean(row()), 'Card search includes checklist items');
         row().querySelector('[data-todo-edit]').click();
         this.$('#todo-form').elements.title.value = 'Updated checklist';

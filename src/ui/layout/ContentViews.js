@@ -3,10 +3,12 @@ import { MilestonesPage } from '../milestones/MilestonesPage.jsx';
 import { KanbanPage } from '../kanban/KanbanPage.jsx';
 import { ViewsCatalog } from '../tasks/ViewsCatalog.jsx';
 import { GroupActivities } from '../groups/GroupActivities.jsx';
+import { TodoBoard } from '../todos/TodoBoard.jsx';
 
 export const CONTENT_VIEWS = {
   2: MilestonesPage,
   3: KanbanPage,
   6: ViewsCatalog,
-  7: GroupActivities
+  7: GroupActivities,
+  8: TodoBoard
 };
