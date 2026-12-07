@@ -1,6 +1,7 @@
 // Columns dialog of the task and issue lists: edits a copy of the configured columns and applies it in one step.
+import { Button } from '@fluentui/react-components';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
 import { useApp, useText } from '../view/AppContext.js';
-import { Icon } from '../view/Icon.jsx';
 import { ColumnList } from './ColumnList.jsx';
 
 export function ColumnsDialog({ kind, columns }) {
@@ -15,18 +16,15 @@ export function ColumnsDialog({ kind, columns }) {
   });
   return (
     <>
-      <div className="modal-heading">
-        <div><div className="eyebrow">{t("TASK")}</div><h2>{t("List columns")}</h2></div>
-        <button type="button" className="icon-button" data-close="" aria-label={t("Close")}><Icon name="close" /></button>
-      </div>
+      <DialogHeading eyebrow={t("TASK")} title={t("List columns")} />
       <p className="section-description">{t("Tick the columns to show and drag them (or use the arrows) to change their order. Hiding a column does not delete any data.")}</p>
       <p className="section-description">{t("Pinned columns keep their original positions and stop beside earlier pinned columns only when scrolling reaches them.")}</p>
       <ColumnList id="columns-dialog-editor" kind={kind} region="columns-dialog" columns={() => columns} settings={() => state.data.settings} />
       <div className="modal-actions">
-        <button type="button" className="button" id="columns-default" onClick={restoreDefaults}>{t("Restore defaults")}</button>
+        <Button type="button" id="columns-default" onClick={restoreDefaults}>{t("Restore defaults")}</Button>
         <span className="spacer" />
-        <button type="button" className="button" data-close="">{t("Cancel")}</button>
-        <button type="button" className="button primary" id="columns-apply" onClick={apply}>{t("Apply")}</button>
+        <Button type="button" data-close="">{t("Cancel")}</Button>
+        <Button type="button" appearance="primary" id="columns-apply" onClick={apply}>{t("Apply")}</Button>
       </div>
     </>
   );

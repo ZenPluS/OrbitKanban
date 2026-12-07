@@ -1,7 +1,8 @@
 // Attachment manager opened from the task list: the files of one task, added by drop or picker and deleted after a confirmation.
 import { useEffect } from 'react';
+import { Button } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
-import { Icon } from '../view/Icon.jsx';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
 import { AttachmentDropzone } from './AttachmentDropzone.jsx';
 import { AttachmentFiles } from './AttachmentFiles.jsx';
 import { useAttachmentListing } from './AttachmentListing.js';
@@ -35,13 +36,10 @@ export function AttachmentManager({ task }) {
   };
   return (
     <section id="attachment-manager" data-task-id={task.id} onClick={click}>
-      <div className="modal-heading">
-        <div><div className="eyebrow">{t("TASK ATTACHMENTS")}</div><h2>{fill("Attachments for {0}", task.code || t("Uncoded task"))}</h2></div>
-        <button type="button" className="icon-button" data-close="" aria-label={t("Close")}><Icon name="close" /></button>
-      </div>
+      <DialogHeading eyebrow={t("TASK ATTACHMENTS")} title={fill("Attachments for {0}", task.code || t("Uncoded task"))} />
       <AttachmentDropzone id="attachment-dropzone" inputId="attachment-input" onAdd={add} />
       <AttachmentFiles className="attachment-files" listing={listing} />
-      <div className="modal-actions"><span className="spacer" /><button type="button" className="button" data-close="">{t("Close")}</button></div>
+      <div className="modal-actions"><span className="spacer" /><Button type="button" data-close="">{t("Close")}</Button></div>
     </section>
   );
 }

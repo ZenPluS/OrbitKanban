@@ -1,6 +1,9 @@
 // Deletion prompt drawn over the open dialog without closing it; Escape cancels and Tab keeps the focus on its buttons.
 import { useRef, useState } from 'react';
+import { Button } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
+import { DangerButton } from '../kit/DangerButton.jsx';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
 
 export function ConfirmOverlay({ title, message, onConfirm, onClose }) {
   const app = useApp(), { t } = useText(), [busy, setBusy] = useState(false), running = useRef(false), cancel = useRef(null), confirmButton = useRef(null);
@@ -29,12 +32,12 @@ export function ConfirmOverlay({ title, message, onConfirm, onClose }) {
   return (
     <div className="confirm-overlay" onKeyDown={keyDown}>
       <section className="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-overlay-title" aria-describedby="confirm-overlay-message">
-        <div className="modal-heading"><h2 id="confirm-overlay-title">{t(title)}</h2></div>
+        <DialogHeading title={t(title)} titleId="confirm-overlay-title" close={false} />
         <p className="confirm-message" id="confirm-overlay-message">{t(message)}</p>
         <div className="modal-actions">
           <span className="spacer" />
-          <button ref={cancel} type="button" className="button" data-confirm-cancel="" disabled={busy} onClick={() => onClose()}>{t("Cancel")}</button>
-          <button ref={confirmButton} type="button" className="button danger" data-confirm-action="" disabled={busy} onClick={confirm}>{t("Delete")}</button>
+          <Button ref={cancel} type="button" data-confirm-cancel="" disabled={busy} onClick={() => onClose()}>{t("Cancel")}</Button>
+          <DangerButton ref={confirmButton} filled data-confirm-action="" disabled={busy} onClick={confirm}>{t("Delete")}</DangerButton>
         </div>
       </section>
     </div>

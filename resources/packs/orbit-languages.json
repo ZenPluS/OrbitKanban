@@ -409,6 +409,7 @@
         "A view for every release date is created automatically: you find them in the views menu, under “Upcoming releases” and “Past releases”.": "Le viste per ogni release date si creano da sole: le trovi nel menu delle viste, in «Prossime release» e «Release passate».",
         "Unassigned": "Non assegnata",
         "All dates": "Tutte le date",
+        "No limit": "Nessun limite",
         "Dates in the list": "Date presenti",
         "Ticked dates and the range add up: a row is shown when it matches at least one of them.": "Le date spuntate e l’intervallo si sommano: una riga compare se soddisfa almeno una delle due scelte.",
         "Views": "Viste",
@@ -729,6 +730,7 @@
         "Organization exported:": "Organizzazione esportata:",
         "This file is too large to be an OrbitKanban export.": "File troppo grande per un’esportazione OrbitKanban.",
         "Save settings before continuing?": "Salvare le impostazioni prima di continuare?",
+        "You have unsaved changes. Save or discard them before continuing.": "Hai modifiche non salvate. Puoi salvarle oppure scartarle prima di continuare.",
         "You have unsaved changes: export and import use the saved settings. Save or discard them before continuing.": "Hai modifiche non salvate: esportazione e importazione usano le impostazioni salvate. Puoi salvarle oppure scartarle prima di continuare.",
         "Discard and continue": "Scarta e continua",
         "Save and continue": "Salva e continua",
@@ -1212,7 +1214,11 @@
         "Right": "Destra",
         "Saved for this organization and applied when you save settings.": "Salvata per questa organizzazione e applicata quando salvi le impostazioni.",
         "Invalid sidebar position.": "Posizione della barra laterale non valida.",
-        "Organization, views and details in the sidebar.": "Organizzazione, viste e dettagli nella barra laterale."
+        "Organization, views and details in the sidebar.": "Organizzazione, viste e dettagli nella barra laterale.",
+        "Unchanged": "Invariato",
+        "Unchanged · {0} different values": "Invariato · {0} valori diversi",
+        "Unchanged · {0}": "Invariato · {0}",
+        "Visible": "Visibili"
       },
       "terms": {
         "Use **Pin column** without changing the column order. Each pinned column scrolls normally until it reaches the left edge, beside any earlier pinned columns, and returns to its original position when scrolling back. Pins work in both lists and are kept in settings and saved task views. **Unpin column** releases a column; restoring defaults clears pins.": "Usa **Fissa colonna** senza cambiare l'ordine delle colonne. Ogni colonna fissata scorre normalmente fino al margine sinistro, accanto alle eventuali colonne fissate precedenti, e torna alla posizione originale scorrendo indietro. Le colonne fissate funzionano in entrambe le liste e vengono salvate nelle impostazioni e nelle viste delle attività. **Sblocca colonna** libera una colonna; il ripristino delle colonne predefinite rimuove i blocchi.",

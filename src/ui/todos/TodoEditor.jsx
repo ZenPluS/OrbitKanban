@@ -1,6 +1,7 @@
 // Editor of a to-do card: title, note, checklist and color; todoPage.save reads the form back when it is submitted.
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Button, Checkbox } from '@fluentui/react-components';
 import { TodoLists } from '../shared.js';
 import { RichEditor } from '../controls/RichEditor.jsx';
 import { ColorControl } from '../kit/ColorControl.jsx';
@@ -20,10 +21,10 @@ function TodoEditorItem({ item, onRemove }) {
   };
   return (
     <div className="todo-editor-item" data-item-id={item.id}>
-      <input type="checkbox" aria-label={t("Completed")} defaultChecked={item.done} />
+      <Checkbox aria-label={t("Completed")} defaultChecked={item.done} />
       <div className="editable todo-item-text" contentEditable="true" role="textbox" aria-label={t("Checklist item")} data-placeholder={t("Checklist item")}
         onPaste={paste} onDrop={event => event.preventDefault()} dangerouslySetInnerHTML={item.content} />
-      <button type="button" className="icon-button" data-remove-item="" title={t("Remove item")} aria-label={t("Remove item")} onClick={() => onRemove(item.id)}><Icon name="close" /></button>
+      <Button type="button" appearance="subtle" data-remove-item="" title={t("Remove item")} aria-label={t("Remove item")} icon={<Icon name="close" />} onClick={() => onRemove(item.id)} />
     </div>
   );
 }
@@ -54,22 +55,22 @@ export function TodoEditor({ card, existing }) {
     <form id="todo-form" style={page.cardStyle(color)} onSubmit={submit} onKeyDown={shortcut}>
       <div className="todo-form-header">
         <label className="field"><span className="sr-only">{t("Title")}</span><input name="title" maxLength={TodoLists.TITLE_MAX} defaultValue={card.title} placeholder={t("Title")} autoComplete="off" /></label>
-        <button type="button" className="icon-button" data-close="" aria-label={t("Close")}><Icon name="close" /></button>
+        <Button type="button" appearance="subtle" data-close="" aria-label={t("Close")} icon={<Icon name="close" />} />
       </div>
       <div className="todo-form-fields">
         <RichEditor id="todo-note-editor" label="Note" html={page.noteHtml(card)} toolbarHidden={!formatting} placeholder={t("Note")} />
         <fieldset className="todo-editor-items">
           <legend>{t("Checklist")}</legend>
           <div id="todo-editor-items" ref={list}>{items.map(item => <TodoEditorItem key={item.id} item={item} onRemove={remove} />)}</div>
-          <button type="button" className="button small" id="todo-add-item" onClick={add}><Icon name="plus" />{t("Add item")}</button>
+          <Button type="button" appearance="subtle" size="small" id="todo-add-item" icon={<Icon name="plus" />} onClick={add}>{t("Add item")}</Button>
         </fieldset>
       </div>
       <div className="todo-form-footer">
-        <button type="button" className="icon-button" id="todo-format" aria-label={t("Formatting")} title={t("Formatting")} aria-expanded={String(formatting)} onClick={() => flushSync(() => setFormatting(!formatting))}><u>{t("A")}</u></button>
+        <Button type="button" appearance="subtle" id="todo-format" aria-label={t("Formatting")} title={t("Formatting")} aria-expanded={String(formatting)} icon={<u>{t("A")}</u>} onClick={() => flushSync(() => setFormatting(!formatting))} />
         <ColorControl color={color} label={t("Card")} id="todo-color" onColor={value => flushSync(() => setColor(value))} />
         <span className="spacer" />
-        <button type="button" className="button" data-close="">{t("Cancel")}</button>
-        <button type="submit" className="button primary">{t("Save card")}</button>
+        <Button type="button" appearance="subtle" data-close="">{t("Cancel")}</Button>
+        <Button type="submit" appearance="subtle">{t("Save card")}</Button>
       </div>
     </form>
   );

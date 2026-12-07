@@ -1,4 +1,5 @@
 // Column editor: visibility, pin and order of the columns of a list. It edits the array given by columns() in place, then calls onEdit.
+import { Button, Checkbox, ToggleButton } from '@fluentui/react-components';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { DragHandle } from '../kit/DragHandle.jsx';
@@ -40,11 +41,11 @@ export function ColumnList({ id, kind, region, columns: source, settings: settin
             <li key={column.id} className={`column-row ${column.visible ? '' : 'is-off'}`}>
               <DragHandle name={name} />
               <span className="order-number">{String(index + 1).padStart(2, '0')}</span>
-              <label className="column-toggle"><input type="checkbox" data-column-visible={column.id} checked={Boolean(column.visible)} onChange={event => toggleVisible(column, event.target.checked)} /><span>{name}</span></label>
+              <Checkbox className="column-toggle" data-column-visible={column.id} checked={Boolean(column.visible)} label={name} onChange={(_event, data) => toggleVisible(column, data.checked === true)} />
               {def.sort && <span className="column-tag" title={t("Click the header to sort")}><Icon name="sort" />{t("Sortable")}</span>}
-              <button type="button" className={`icon-button column-pin ${column.pinned ? 'is-pinned' : ''}`} data-column-pin={column.id} aria-pressed={String(Boolean(column.pinned))} title={pin} aria-label={`${pin}: ${name}`} onClick={() => togglePin(column)}><Icon name="pin" /></button>
-              <button type="button" className="icon-button" data-column-move={`${column.id}:-1`} disabled={index === 0} title={t("Move up")} aria-label={`${t("Move up")}: ${name}`} onClick={() => move(column, -1)}><Icon name="arrow-up" /></button>
-              <button type="button" className="icon-button" data-column-move={`${column.id}:1`} disabled={index === columns.length - 1} title={t("Move down")} aria-label={`${t("Move down")}: ${name}`} onClick={() => move(column, 1)}><Icon name="arrow-down" /></button>
+              <ToggleButton type="button" appearance="subtle" className={`column-pin ${column.pinned ? 'is-pinned' : ''}`} data-column-pin={column.id} checked={Boolean(column.pinned)} title={pin} aria-label={`${pin}: ${name}`} icon={<Icon name="pin" />} onClick={() => togglePin(column)} />
+              <Button type="button" appearance="subtle" data-column-move={`${column.id}:-1`} disabled={index === 0} title={t("Move up")} aria-label={`${t("Move up")}: ${name}`} icon={<Icon name="arrow-up" />} onClick={() => move(column, -1)} />
+              <Button type="button" appearance="subtle" data-column-move={`${column.id}:1`} disabled={index === columns.length - 1} title={t("Move down")} aria-label={`${t("Move down")}: ${name}`} icon={<Icon name="arrow-down" />} onClick={() => move(column, 1)} />
             </li>
           );
         })}

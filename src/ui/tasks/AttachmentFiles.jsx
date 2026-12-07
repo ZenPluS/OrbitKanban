@@ -1,4 +1,5 @@
 // Files of a task attachment panel; the buttons carry the file name for the click handler of the panel.
+import { Button } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 
@@ -19,7 +20,7 @@ export function AttachmentFiles({ className, listing }) {
             <span className="attachment-file-name">{file.name}</span>
             <small className="attachment-file-size">{app.attachments.size(file.size)}</small>
           </button>
-          <button type="button" className="icon-button delete-option" data-attachment-delete={file.name} aria-label={fill("Delete attachment: {0}", file.name)} title={t("Delete attachment")}><Icon name="close" /></button>
+          <Button type="button" appearance="subtle" className="delete-option" data-attachment-delete={file.name} aria-label={fill("Delete attachment: {0}", file.name)} title={t("Delete attachment")} icon={<Icon name="close" />} />
         </li>
       ))}
     </ul>

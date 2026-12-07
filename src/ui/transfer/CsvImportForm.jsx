@@ -1,9 +1,12 @@
 // CSV import of tasks or issues: profiles, file options, column mapping, validation and a preview of the rows.
 import { useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Button, Checkbox, Select } from '@fluentui/react-components';
 import { CsvImporter, CsvImportProfiles, CsvParser } from '../shared.js';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { useApp, useText } from '../view/AppContext.js';
-import { Icon } from '../view/Icon.jsx';
 
 const profilesOf = (app, kind) => (app.state.data.settings.csvImportProfiles || []).filter(profile => profile.kind === kind);
 function selectedProfile(app, kind, session) {
@@ -141,23 +144,23 @@ export function CsvImportForm({ fileName, buffer, kind }) {
   const ready = preview && !busy && !preview.errorCount && preview.records.length && !(session.needsReview && !session.reviewed);
   return (
     <form id="csv-import-form" ref={form} onSubmit={submit}>
-      <div className="modal-heading"><div><div className="eyebrow">{`CSV · ${app.sections.nameOf(kind)}`}</div><h2>{t("Import CSV")}</h2></div><button type="button" className="icon-button" data-close="" aria-label={t("Close")}><Icon name="close" /></button></div>
+      <DialogHeading eyebrow={`CSV · ${app.sections.nameOf(kind).toLocaleUpperCase()}`} title={t("Import CSV")} />
       <p>{fileName}</p>
       <p className="section-description">{t("Rows will be added without overwriting existing ones. Duplicates will be flagged as usual.")}</p>
       <div className="csv-options csv-profiles">
-        <label className="field">{t("Import profile")}<select id="csv-profile" value={session.profileId} disabled={busy} onChange={chooseProfile}><option value="">{t("Manual mapping")}</option>{profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select></label>
-        <label className="field">{t("Profile name")}<input key={generation} ref={name} id="csv-profile-name" maxLength="60" autoComplete="off" defaultValue={options.name} disabled={busy} onKeyDown={nameKey} /></label>
+        <FieldBox label={t("Import profile")}><Select id="csv-profile" value={session.profileId} disabled={busy} onChange={chooseProfile}><option value="">{t("Manual mapping")}</option>{profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</Select></FieldBox>
+        <FieldBox label={t("Profile name")}><TextInput key={generation} ref={name} id="csv-profile-name" maxLength={60} autoComplete="off" defaultValue={options.name} disabled={busy} onKeyDown={nameKey} /></FieldBox>
         <div className="csv-profile-actions">
-          <button type="button" className="button small" id="csv-profile-save" disabled={busy} onClick={() => saveProfile(false)}>{t("Save new profile")}</button>
-          <button type="button" className="button small" id="csv-profile-update" disabled={busy || !session.profileId} onClick={() => saveProfile(true)}>{t("Update profile")}</button>
-          <button type="button" className="button small" id="csv-profile-delete" disabled={busy || !session.profileId} onClick={deleteProfile}>{t(session.deleteArmed ? "Confirm deletion" : "Delete profile")}</button>
+          <Button type="button" id="csv-profile-save" disabled={busy} onClick={() => saveProfile(false)}>{t("Save new profile")}</Button>
+          <Button type="button" id="csv-profile-update" disabled={busy || !session.profileId} onClick={() => saveProfile(true)}>{t("Update profile")}</Button>
+          <Button type="button" id="csv-profile-delete" disabled={busy || !session.profileId} onClick={deleteProfile}>{t(session.deleteArmed ? "Confirm deletion" : "Delete profile")}</Button>
         </div>
       </div>
       <p className="muted">{t("Profiles belong to this organization and travel with its portable data. Without headers, columns are matched by position.")}</p>
       <div className="csv-options">
-        <label className="field">{t("Delimiter")}<select key={generation} ref={separator} id="csv-separator" defaultValue={options.separator} disabled={busy} onChange={reparse}><option value="">{t("Automatic")}</option><option value=";">;</option><option value=",">,</option><option value="tab">Tab</option></select></label>
-        <label className="field">{t("Encoding")}<select key={generation} ref={encoding} id="csv-encoding" defaultValue={options.encoding} disabled={busy} onChange={reparse}><option value="utf-8">UTF-8</option><option value="windows-1252">Windows-1252 (Excel)</option><option value="utf-16le">UTF-16 LE</option></select></label>
-        <label className="checkbox-field"><input key={generation} ref={header} id="csv-header" type="checkbox" defaultChecked={options.header} disabled={busy} onChange={reparse} /> {t("First row contains headers")}</label>
+        <FieldBox label={t("Delimiter")}><Select key={generation} ref={separator} id="csv-separator" defaultValue={options.separator} disabled={busy} onChange={reparse}><option value="">{t("Automatic")}</option><option value=";">;</option><option value=",">,</option><option value="tab">Tab</option></Select></FieldBox>
+        <FieldBox label={t("Encoding")}><Select key={generation} ref={encoding} id="csv-encoding" defaultValue={options.encoding} disabled={busy} onChange={reparse}><option value="utf-8">UTF-8</option><option value="windows-1252">Windows-1252 (Excel)</option><option value="utf-16le">UTF-16 LE</option></Select></FieldBox>
+        <Checkbox key={generation} ref={header} id="csv-header" className="checkbox-field" defaultChecked={options.header} disabled={busy} onChange={reparse} label={t("First row contains headers")} />
       </div>
       <p className="muted">{t("Dates: YYYY-MM-DD or DD/MM/YYYY. Numbers: decimal point or comma. Multiple choices and tags: separate with |. Configure catalogs and custom columns first.")}</p>
       {kind === 'tasks' && <p className="muted">{t("Incidents and problems are calculated: import them into the linked issues list.")}</p>}
@@ -166,10 +169,10 @@ export function CsvImportForm({ fileName, buffer, kind }) {
         {session.headers.map((heading, index) => (
           <label key={index} className="csv-map-row">
             <span><strong>{heading || `${t("Column")} ${index + 1}`}</strong><small>{session.rows[0]?.[index]?.slice(0, 100) || '—'}</small></span>
-            <select data-csv-column={index} aria-label={t("Destination") + ': ' + heading} value={session.mapping[index] || ''} disabled={busy} onChange={event => { session.mapping[index] = event.target.value; showPreview(app, kind, session); draw(); }}>
+            <Select data-csv-column={index} aria-label={t("Destination") + ': ' + heading} value={session.mapping[index] || ''} disabled={busy} onChange={event => { session.mapping[index] = event.target.value; showPreview(app, kind, session); draw(); }}>
               <option value="">{t("Do not import")}</option>
               {session.fields.map(field => <option key={field.id} value={field.id}>{(field.custom ? `${field.name} · ${t("Custom")}` : t(field.name)) + ' · ' + t(app.columns.fieldTypeNames[field.type])}</option>)}
-            </select>
+            </Select>
           </label>
         ))}
       </>}</div>
@@ -179,9 +182,9 @@ export function CsvImportForm({ fileName, buffer, kind }) {
       )}</div>
       <div className="csv-profile-review" id="csv-profile-review-wrap" hidden={!session.needsReview}>
         <p role="alert">{t("The file headers or destination fields changed, or headers are ambiguous. Review every column before importing.")}</p>
-        <label className="checkbox-field"><input id="csv-profile-review" type="checkbox" checked={session.reviewed} disabled={busy} onChange={event => { session.reviewed = event.target.checked; showPreview(app, kind, session); draw(); }} /> {t("I reviewed the changed mapping")}</label>
+        <Checkbox id="csv-profile-review" className="checkbox-field" checked={session.reviewed} disabled={busy} onChange={(_event, data) => { session.reviewed = data.checked === true; showPreview(app, kind, session); draw(); }} label={t("I reviewed the changed mapping")} />
       </div>
-      <div className="modal-actions"><span className="spacer" /><button className="button" type="button" data-close="">{t("Cancel")}</button><button className="button primary" type="submit" id="csv-import" disabled={!ready}>{session.label}</button></div>
+      <div className="modal-actions"><span className="spacer" /><Button type="button" data-close="">{t("Cancel")}</Button><Button type="submit" appearance="primary" id="csv-import" disabled={!ready}>{session.label}</Button></div>
     </form>
   );
 }

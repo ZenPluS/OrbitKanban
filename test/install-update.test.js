@@ -48,7 +48,7 @@ test('the standalone update window uses theme colors and remains open until read
       if ($script:progressWindow.IsVisible) { throw 'Error cannot be dismissed' }
     } finally { $script:progressWindow.Tag=$true; $script:progressWindow.Close() }
   `;
-  await run(powershell, ['-NoProfile', '-NonInteractive', '-STA', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { timeout: 15000, windowsHide: true });
+  await run(powershell, ['-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { timeout: 15000, windowsHide: true });
 });
 
 for (const slowRenderer of [false, true]) {

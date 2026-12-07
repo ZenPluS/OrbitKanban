@@ -494,7 +494,7 @@ export class SmokeTests extends Component {
       check(attachmentField.closest('.task-form-grid') && !attachmentOverlaps, 'The attachment section follows the designed form grid without overlapping its fields');
       attachmentFiles.innerHTML = '<button type="button" data-attachment-delete="smoke.txt">Delete test attachment</button>';
       attachmentFiles.querySelector('[data-attachment-delete]').click();
-      check(this.$('.confirm-overlay [role="alertdialog"]') && getComputedStyle(this.$('.confirm-overlay')).backdropFilter.includes('blur') && this.$('.confirm-overlay .button.danger') && this.$('#modal').open, 'Attachment deletion uses the themed app confirmation without closing the task editor');
+      check(this.$('.confirm-overlay [role="alertdialog"]') && getComputedStyle(this.$('.confirm-overlay')).backdropFilter.includes('blur') && this.$('.confirm-overlay [data-tone="danger"]') && this.$('#modal').open, 'Attachment deletion uses the themed app confirmation without closing the task editor');
       this.$('.confirm-overlay [data-confirm-cancel]').click();
       check(!this.$('.confirm-overlay') && this.$('#modal').open, 'Canceling attachment deletion preserves the open task editor');
       attachmentFiles.innerHTML = '';
@@ -1888,8 +1888,9 @@ export class SmokeTests extends Component {
       const columnsBeforeDrag = dialogOrder();
       check(document.querySelectorAll('#columns-dialog-editor .column-row [data-drag-handle]').length === columnsBeforeDrag.length && this.$('#modal .section-description').textContent === this.t("Tick the columns to show and drag them (or use the arrows) to change their order. Hiding a column does not delete any data."), 'Every column has a drag handle');
       const codeRow = () => columnToggle('code').closest('.column-row');
-      const columnLifted = dragTo(codeRow().querySelector('.column-toggle span'), columnToggle('sequence').closest('.column-row'));
-      columnToggle('code').closest('label').click();
+      const codeName = () => codeRow().querySelector('.column-toggle .fui-Checkbox__label');
+      const columnLifted = dragTo(codeName(), columnToggle('sequence').closest('.column-row'));
+      codeName().click();
       await tick();
       check(columnLifted && dialogOrder().join() === ['code', 'sequence', ...columnsBeforeDrag.slice(2)].join() && columnToggle('code').checked && this.$('#modal').open && !document.querySelector('.is-dragging') && this.$('#modal > .sort-status')?.textContent === this.app.transfer.fillText("Moved to position {0} of {1}", 1, columnsBeforeDrag.length), "Columns can also be dragged by name without changing visibility");
       codeRow().querySelector('[data-drag-handle]').focus();
@@ -1950,7 +1951,7 @@ export class SmokeTests extends Component {
       bulkForm().elements.highlightId.value = bulkMark.id;
       bulkForm().elements[`tag:${bulkTag.id}`].value = 'add';
       bulkForm().dispatchEvent(new Event('change'));
-      check(!bulkForm().elements.shiftDays.hidden && bulkForm().elements.releaseDate.hidden && !this.$('#bulk-apply').disabled && this.$('#bulk-summary').textContent === this.app.transfer.fillText("Changes will be applied to {0}.", this.plural(2, "tasks")) && this.$('#bulk-release-hint').textContent === this.app.transfer.fillText("Only tasks with a date: {0} of {1}.", 1, 2), "Bulk edit summary updates live");
+      check(!bulkForm().elements.shiftDays.closest('[data-bulk-show]').hidden && bulkForm().elements.releaseDate.closest('[data-bulk-show]').hidden && !this.$('#bulk-apply').disabled && this.$('#bulk-summary').textContent === this.app.transfer.fillText("Changes will be applied to {0}.", this.plural(2, "tasks")) && this.$('#bulk-release-hint').textContent === this.app.transfer.fillText("Only tasks with a date: {0} of {1}.", 1, 2), "Bulk edit summary updates live");
       bulkForm().requestSubmit();
       await waitFor(() => !this.state.saving && !this.$('#modal').open);
       const [bulkOne, bulkTwo, bulkThree] = bulkTasks(), savedBulk = (await this.workspaceApi.load()).data.tasks.filter(task => task.code.startsWith('BULK-'));
@@ -1986,7 +1987,7 @@ export class SmokeTests extends Component {
       bulkForm().dispatchEvent(new Event('change'));
       bulkForm().requestSubmit();
       await tick();
-      check(this.$('#modal').open && !bulkForm().elements.releaseDate.hidden && this.$('#toast').textContent === this.t("Choose the new release date."), "A new release date is required for bulk editing");
+      check(this.$('#modal').open && !bulkForm().elements.releaseDate.closest('[data-bulk-show]').hidden && this.$('#toast').textContent === this.t("Choose the new release date."), "A new release date is required for bulk editing");
       bulkForm().querySelector('[data-bulk-enable="releaseDate"]').click();
       bulkEnable('hidden');
       bulkForm().elements.hidden.value = 'hide';
@@ -2275,7 +2276,7 @@ export class SmokeTests extends Component {
         this.$('#organization-name').value += ' unsaved';
         this.app.settings.refreshSettingsState();
         this.$('#update-badge').click(); await tick();
-        check(this.$('#modal').open && this.$('#discard-switch') && this.app.settings.settingsChanged(), 'Opening updates protects unsaved organization settings');
+        check(this.$('#modal').open && this.$('#discard-switch') && this.app.settings.settingsChanged() && this.$('#modal-content').textContent.includes(this.t("You have unsaved changes. Save or discard them before continuing.")) && this.$('#save-switch').textContent === this.t("Save and continue"), 'Opening updates protects unsaved organization settings without speaking of an organization switch');
         this.$('#modal [data-close]').click();
         this.$('#discard-settings').click();
         this.app.updates.adoptUpdateState({ ...testState, version: '99.0.1', phase: 'available' });
@@ -2295,7 +2296,12 @@ export class SmokeTests extends Component {
             return new Promise((_resolve, reject) => { rejectInstall = reject; });
           } };
           this.$('#update-install').click(); await tick();
-          check(this.$('#modal').open && this.$('#confirm-action').classList.contains('primary') && this.$('.confirm-message').textContent === this.t("OrbitKanban and browser access will close. Saved data will be backed up and kept. Save any open editors in browser tabs before continuing."), 'Install confirmation uses the themed app dialog with a restart action and data safety warning');
+          const installAction = this.$('#confirm-action'), brandProbe = document.createElement('i');
+          brandProbe.style.color = 'var(--colorBrandBackground)';
+          installAction.after(brandProbe);
+          const brandColor = getComputedStyle(brandProbe).color;
+          brandProbe.remove();
+          check(this.$('#modal').open && !installAction.matches('[data-tone="danger"]') && getComputedStyle(installAction).backgroundColor === brandColor && this.$('.confirm-message').textContent === this.t("OrbitKanban and browser access will close. Saved data will be backed up and kept. Save any open editors in browser tabs before continuing."), 'Install confirmation uses the themed app dialog with a restart action and data safety warning');
           this.$('#modal [data-close]').click();
           check(!installs, 'Canceling the themed confirmation never starts the installer');
           this.$('#update-install').click(); await tick();
@@ -2304,7 +2310,7 @@ export class SmokeTests extends Component {
           await waitFor(() => installs === 1);
           const cancelRestart = new Event('cancel', { cancelable: true });
           this.$('#modal').dispatchEvent(cancelRestart);
-          check(this.$('#update-restart-progress progress') && this.$('#modal').open && cancelRestart.defaultPrevented && installs === 1, 'Installation immediately shows themed indeterminate progress, blocks duplicate confirmation and cannot be accidentally dismissed');
+          check(this.$('#update-restart-progress [role="progressbar"]') && this.$('#modal').open && cancelRestart.defaultPrevented && installs === 1, 'Installation immediately shows themed indeterminate progress, blocks duplicate confirmation and cannot be accidentally dismissed');
           rejectInstall(new Error('Expected update helper startup failure'));
           await waitFor(() => !this.$('#modal').open);
           check(this.$('#toast').classList.contains('error') && this.$('#toast').textContent === 'Expected update helper startup failure', 'A helper launch failure returns control to the app with a visible error instead of leaving restart progress stuck');
@@ -2607,7 +2613,7 @@ export class SmokeTests extends Component {
       const generatedSmokeLink = 'https://tickets.smoke.test/browse/SMOKE-1', overrideLink = 'https://other.platform.example/ticket/SMOKE-1', changeLink = 'https://changes.example.com/change/CHG-SMOKE';
       check(!smokeRow().querySelector('a[data-open-url]'), "Tasks without platform values have no link");
       this.app.taskDialog.taskDialog(smokeTask());
-      const ticketInput = () => this.$(`#platform-${ticketField.id}`), ticketPreview = () => ticketInput().parentElement.querySelector('.platform-preview');
+      const ticketInput = () => this.$(`#platform-${ticketField.id}`), ticketPreview = () => ticketInput().closest('.platform-field').querySelector('.platform-preview');
       ticketPreview().querySelector('[data-use-code]').click();
       check(ticketInput().value === 'SMOKE-1' && ticketPreview().querySelector('a').getAttribute('href') === generatedSmokeLink, 'The platform field offers the portal code and previews the generated link');
       this.$('#task-form').requestSubmit();
@@ -2793,7 +2799,7 @@ export class SmokeTests extends Component {
       this.$('#organization-name').value = 'Unsaved name';
       const selectOrganization = id => { this.$('#organization-select').value = id; this.$('#organization-select').dispatchEvent(new Event('change', { bubbles: true })); };
       selectOrganization(firstOrganizationId);
-      check(this.$('#modal').open && this.$('#save-switch') && this.state.activeOrganizationId === secondOrganizationId, "Organization change protects unsaved changes");
+      check(this.$('#modal').open && this.$('#save-switch') && this.state.activeOrganizationId === secondOrganizationId && this.$('#save-switch').textContent === this.t("Save and switch"), "Organization change protects unsaved changes");
       this.$('#modal [data-close]').click();
       check(this.state.activeOrganizationId === secondOrganizationId && this.$('#organization-name').value === 'Unsaved name', 'Canceling the organization change preserves edits');
       selectOrganization(firstOrganizationId);

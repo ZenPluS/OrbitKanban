@@ -64,7 +64,7 @@ export class OrganizationManager extends Component {
     const id = event.target.value;
     await this.app.settings.withSavedSettings(() => this.organizationAction('switch', { id }));
   });
-  manageOrganizations = this.app.notifier.action(() => this.app.settings.withSavedSettings(this.openOrganizationSettings));
+  manageOrganizations = this.app.notifier.action(() => this.app.settings.withSavedSettings(this.openOrganizationSettings, 'continue'));
   install() {
     this.$('#content').addEventListener('dblclick', event => {
       if (event.button !== 0 || this.$('#modal').open || event.target.closest('button, a, input, select, textarea, [contenteditable], .select-cell')) return;

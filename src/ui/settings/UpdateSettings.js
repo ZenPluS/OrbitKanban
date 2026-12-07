@@ -13,7 +13,7 @@ export class UpdateSettings extends Component {
     const { supported, version, phase } = this.state.updateState;
     return !this.browserMode() && supported && Boolean(version) && !['idle', 'latest', 'installing'].includes(phase);
   }
-  openUpdates = this.app.notifier.action(() => this.app.settings.withSavedSettings(() => { this.state.view = 4; this.state.settingsTab = 'updates'; this.app.shell.render(); this.$('#update-check').focus(); }));
+  openUpdates = this.app.notifier.action(() => this.app.settings.withSavedSettings(() => { this.state.view = 4; this.state.settingsTab = 'updates'; this.app.shell.render(); this.$('#update-check').focus(); }, 'continue'));
   dismissUpdate = () => {
     this.state.dismissedUpdateVersions.add(this.state.updateState.version);
     this.app.view.refresh('chrome');
@@ -41,7 +41,7 @@ export class UpdateSettings extends Component {
   }
   check = this.app.notifier.action(async () => this.adoptUpdateState(await this.workspaceApi.updates('check')));
   download = this.app.notifier.action(async () => this.adoptUpdateState(await this.workspaceApi.updates('download')));
-  install = this.app.notifier.action(() => this.app.settings.withSavedSettings(() => this.#confirmInstall()));
+  install = this.app.notifier.action(() => this.app.settings.withSavedSettings(() => this.#confirmInstall(), 'continue'));
   changeAutoCheck = this.app.notifier.action(async event => {
     try { this.adoptUpdateState(await this.workspaceApi.updates('auto-check', event.target.checked)); }
     finally { this.app.view.refresh('settings-updates'); }

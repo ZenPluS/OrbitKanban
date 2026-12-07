@@ -11,7 +11,7 @@ export class Toolbar extends Component {
     if (!this.browserMode()) this.app.notifier.notify("Organization opened in the default browser.");
   }
   openSettings = () => { this.state.view = 4; this.app.shell.render(); };
-  openGlobalSearch = this.app.notifier.action(() => this.app.settings.withSavedSettings(this.app.globalSearch.openGlobalSearch));
+  openGlobalSearch = this.app.notifier.action(() => this.app.settings.withSavedSettings(this.app.globalSearch.openGlobalSearch, 'continue'));
   undo = this.app.notifier.action(() => this.app.history.changeHistory('undo'));
   redo = this.app.notifier.action(() => this.app.history.changeHistory('redo'));
   openBrowser = this.app.notifier.action(() => this.openBrowserAccess());

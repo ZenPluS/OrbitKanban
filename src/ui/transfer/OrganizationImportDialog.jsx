@@ -1,20 +1,23 @@
 // Import of an exported file: which of its parts to apply, and into this organization or a new one.
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Button, Checkbox, Radio } from '@fluentui/react-components';
 import { OrganizationTransfer } from '../shared.js';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { useApp, useText } from '../view/AppContext.js';
-import { Icon } from '../view/Icon.jsx';
 
 const KIND_NAMES = { themes: "Themes", settings: "Settings", data: "Data", organization: "Full organization" };
 
 function RadioCard({ name, value, title, detail, checked, disabled, onChange }) {
   const { t } = useText();
-  return <label className="radio-card"><input type="radio" name={name} value={value} checked={checked} disabled={disabled} onChange={onChange} /><span><strong>{t(title)}</strong><small>{detail}</small></span></label>;
+  return <label className="radio-card"><Radio name={name} value={value} checked={checked} disabled={disabled} onChange={onChange} /><span><strong>{t(title)}</strong><small>{detail}</small></span></label>;
 }
 
 function ImportPart({ name, title, detail, checked, onChange, children }) {
   const { t } = useText();
-  return <div className="import-part"><label className="import-check"><input type="checkbox" name={name} checked={checked} onChange={onChange} /><span><strong>{t(title)}</strong><small>{detail}</small></span></label>{children}</div>;
+  return <div className="import-part"><label className="import-check"><Checkbox name={name} checked={checked} onChange={onChange} /><span><strong>{t(title)}</strong><small>{detail}</small></span></label>{children}</div>;
 }
 
 function settingsDetail(settings) {
@@ -53,18 +56,18 @@ export function OrganizationImportDialog({ file }) {
   const pick = name => event => change({ [name]: event.target.value });
   return (
     <form id="organization-import-form" onSubmit={submit}>
-      <div className="modal-heading"><div><div className="eyebrow">{t("IMPORT")}</div><h2>{t("Import from file")}</h2></div><button type="button" className="icon-button" data-close="" aria-label={t("Close")}><Icon name="close" /></button></div>
+      <DialogHeading eyebrow={t("IMPORT")} title={t("Import from file")} />
       <div className="import-source"><span className="import-kind">{t(KIND_NAMES[file.kind])}</span><span>{origin}</span></div>
       <fieldset className="import-parts">
         <legend>{t("What to import")}</legend>
         {file.themes && (
           <ImportPart name="themes" title="Themes" detail={`${app.plural(file.themes.themes.length, 'theme')}: ${t("those with the same identifier are updated, the others are added.")}`} checked={choice.themes} onChange={check('themes')}>
-            <label className="import-sub"><input type="checkbox" name="activateTheme" checked={choice.activateTheme} disabled={!choice.themes} onChange={check('activateTheme')} /><span>{fill("Activate the “{0}” theme", fileTheme.name)}</span><span className="theme-swatches">{app.themes.themeFields.map(([key]) => <i key={key} style={{ background: fileTheme[key] }} />)}</span></label>
+            <label className="import-sub"><Checkbox name="activateTheme" checked={choice.activateTheme} disabled={!choice.themes} onChange={check('activateTheme')} /><span>{fill("Activate the “{0}” theme", fileTheme.name)}</span><span className="theme-swatches">{app.themes.themeFields.map(([key]) => <i key={key} style={{ background: fileTheme[key] }} />)}</span></label>
           </ImportPart>
         )}
         {file.settings && (
           <ImportPart name="settings" title="Settings" detail={t(settingsDetail(file.settings))} checked={choice.settings} onChange={check('settings')}>
-            {file.settings.logo && <label className="import-sub"><input type="checkbox" name="logo" checked={logo} disabled={toNew || !choice.settings} onChange={check('logoChoice')} /><img className="import-logo" src={file.settings.logo} alt="" /><span>{t("Also replace the logo")}</span></label>}
+            {file.settings.logo && <label className="import-sub"><Checkbox name="logo" checked={logo} disabled={toNew || !choice.settings} onChange={check('logoChoice')} /><img className="import-logo" src={file.settings.logo} alt="" /><span>{t("Also replace the logo")}</span></label>}
           </ImportPart>
         )}
         {file.data && (
@@ -82,10 +85,10 @@ export function OrganizationImportDialog({ file }) {
           <RadioCard name="destination" value="current" title="Into this organization" detail={opened.current.name} checked={!toNew} onChange={pick('destination')} />
           <RadioCard name="destination" value="new" title="Into a new organization" detail={t("The current organization is left unchanged.")} checked={toNew} onChange={pick('destination')} />
         </div>
-        <label className="field" id="import-name-field" hidden={!toNew}>{t("New organization name")}<input name="name" maxLength="100" required defaultValue={opened.suggestedName} disabled={!toNew} /></label>
+        <FieldBox id="import-name-field" hidden={!toNew} label={t("New organization name")}><TextInput name="name" maxLength={100} required defaultValue={opened.suggestedName} disabled={!toNew} /></FieldBox>
       </fieldset>
       <ul className="import-notes" id="import-notes" aria-live="polite">{notes.map(note => <li key={note}>{t(note)}</li>)}</ul>
-      <div className="modal-actions"><span className="spacer" /><button type="button" className="button" data-close="">{t("Cancel")}</button><button type="submit" className="button primary" id="confirm-import" disabled={!(choice.themes || choice.settings || choice.data)}>{t(toNew ? "Create and import" : "Import")}</button></div>
+      <div className="modal-actions"><span className="spacer" /><Button type="button" data-close="">{t("Cancel")}</Button><Button type="submit" appearance="primary" id="confirm-import" disabled={!(choice.themes || choice.settings || choice.data)}>{t(toNew ? "Create and import" : "Import")}</Button></div>
     </form>
   );
 }

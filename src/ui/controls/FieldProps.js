@@ -10,6 +10,9 @@ export const boxProps = (box, className) => ({
   style: box?.style
 });
 
+// Required state of a control inside a FieldBox, whose Fluent Field adds the error state and description itself.
+export const requiredProps = box => ({ 'aria-required': box?.required ? 'true' : undefined });
+
 // Attributes of the controls that the required check flags (text inputs, selects, rich editors and choice buttons).
 export const controlProps = box => ({
   'aria-required': box?.required ? 'true' : undefined,

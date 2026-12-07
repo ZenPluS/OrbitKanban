@@ -1,13 +1,17 @@
 // Excel export dialog: the tasks, columns and sheets written to the workbook. The choices stay in the form until export.
 import { useRef, useState } from 'react';
+import { Button, Checkbox, Radio } from '@fluentui/react-components';
 import { classes } from '../kit/classes.js';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 
+// The card is the label of its Fluent radio or checkbox, so a click anywhere on it picks the choice.
 function ChoiceCard({ type, name, value, checked, disabled, title, detail }) {
+  const Choice = type === 'radio' ? Radio : Checkbox;
   return (
     <label className={classes('choice-card', disabled && 'is-disabled')}>
-      <input type={type} name={name} value={value} defaultChecked={checked} disabled={disabled} />
+      <Choice name={name} value={value} defaultChecked={checked} disabled={disabled} />
       <span><strong>{title}</strong><small>{detail}</small></span>
     </label>
   );
@@ -33,7 +37,7 @@ export function ExcelDialog({ choices }) {
   });
   return (
     <form id="excel-form" noValidate ref={form} onSubmit={submit}>
-      <div className="modal-heading"><div><div className="eyebrow">{t("EXCEL")}</div><h2>{t("Export to Excel")}</h2></div><button type="button" className="icon-button" data-close="" aria-label={t("Close")}><Icon name="close" /></button></div>
+      <DialogHeading eyebrow={t("EXCEL")} title={t("Export to Excel")} />
       <p className="section-description">{t("Create an .xlsx workbook. Summary, milestones and kanban follow the selected tasks. “As shown” also applies issue filters; the other options export all issues.")}</p>
       <fieldset className="excel-group"><legend>{t("Tasks to export")}</legend><div className="choice-grid">
         {radio('scope', 'view', "As shown in the list", fill("{0} · current filters and sorting", app.plural(app.taskFilter.filteredTasks().length, "tasks")))}
@@ -51,7 +55,7 @@ export function ExcelDialog({ choices }) {
             title={typeof name === 'number' ? app.sections.nameOf(id) : t(name)} detail={t(enabled ? detail : "Restore the required column to export this view.")} />;
         })}
       </div></fieldset>
-      <div className="modal-actions"><span className="spacer" /><button type="button" className="button" data-close="">{t("Cancel")}</button><button type="submit" className="button primary" id="excel-save" disabled={busy}><Icon name="excel" />{t("Export")}</button></div>
+      <div className="modal-actions"><span className="spacer" /><Button type="button" data-close="">{t("Cancel")}</Button><Button type="submit" appearance="primary" id="excel-save" disabled={busy} icon={<Icon name="excel" />}>{t("Export")}</Button></div>
     </form>
   );
 }

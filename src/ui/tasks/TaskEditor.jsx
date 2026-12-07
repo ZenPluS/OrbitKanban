@@ -1,10 +1,12 @@
 // Task editor: the fields placed by the designed form layout, the others kept in a hidden pool so their values are saved unchanged.
 import { Fragment, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Button } from '@fluentui/react-components';
 import { ColumnSchema, RequiredFields, TaskLayout } from '../shared.js';
 import { useApp, useText } from '../view/AppContext.js';
-import { Icon } from '../view/Icon.jsx';
 import { classes } from '../kit/classes.js';
+import { DangerButton } from '../kit/DangerButton.jsx';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
 import { CustomFieldEditor } from '../controls/CustomFieldEditor.jsx';
 import { FormCodeContext, createCodeStore } from '../controls/FormCode.js';
 import { RichEditor } from '../controls/RichEditor.jsx';
@@ -84,21 +86,19 @@ export function TaskEditor({ task, existing }) {
   return (
     <FormCodeContext.Provider value={code}>
       <form id="task-form" className={classes('task-form', layout.height > 0 && 'fixed-height')} style={style} onSubmit={save} onInput={typed} onChange={typed}>
-        <div className="modal-heading">
-          <div><div className="eyebrow">{t("TASK")}</div><h2>{t(existing ? "Edit task" : "A new direction")}</h2></div>
+        <DialogHeading eyebrow={t("TASK")} title={t(existing ? "Edit task" : "A new direction")}>
           <TaskGroupsPicker taskId={task.id} />
-          <button type="button" className="icon-button" data-close="" aria-label={t("Close")}><Icon name="close" /></button>
-        </div>
+        </DialogHeading>
         <div className="task-edit-layout" style={template ? { gridTemplateColumns: template } : undefined}>
           {!columns.length && <p className="muted task-form-empty">{t("No fields are on this form. Add them with the form designer in Settings › Task editor layout.")}</p>}
           <TaskFormLayout columns={columns} renderField={fieldFor} />
         </div>
         <div className="task-edit-pool" hidden>{pool.map(id => <Fragment key={id}>{fieldFor(id)}</Fragment>)}</div>
         <div className="modal-actions">
-          {existing && <button type="button" className="button danger" id="delete-task" onClick={remove}>{t("Delete")}</button>}
+          {existing && <DangerButton id="delete-task" onClick={remove}>{t("Delete")}</DangerButton>}
           <span className="spacer" />
-          <button type="button" className="button" data-close="">{t("Cancel")}</button>
-          <button type="submit" className="button primary">{t("Save task")}</button>
+          <Button type="button" data-close="">{t("Cancel")}</Button>
+          <Button type="submit" appearance="primary">{t("Save task")}</Button>
         </div>
       </form>
     </FormCodeContext.Provider>

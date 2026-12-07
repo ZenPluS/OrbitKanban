@@ -1,6 +1,9 @@
 // Confirmation prompt shown in the modal dialog; the confirm button stays disabled while the action runs.
 import { useRef, useState } from 'react';
+import { Button } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
+import { DangerButton } from '../kit/DangerButton.jsx';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
 
 export function ConfirmDialog({ title, message, action, tone, onConfirm }) {
   const app = useApp(), { t } = useText(), [busy, setBusy] = useState(false), running = useRef(false);
@@ -13,14 +16,15 @@ export function ConfirmDialog({ title, message, action, tone, onConfirm }) {
       setBusy(false);
     }
   });
+  const button = { id: 'confirm-action', disabled: busy, onClick: confirm, children: t(action) };
   return (
     <>
-      <div className="modal-heading"><h2>{t(title)}</h2></div>
+      <DialogHeading title={t(title)} close={false} />
       <p className="confirm-message">{t(message)}</p>
       <div className="modal-actions">
         <span className="spacer" />
-        <button className="button" data-close="">{t("Cancel")}</button>
-        <button className={`button ${tone}`} id="confirm-action" disabled={busy} onClick={confirm}>{t(action)}</button>
+        <Button type="button" data-close="">{t("Cancel")}</Button>
+        {tone === 'danger' ? <DangerButton filled {...button} /> : <Button type="button" appearance="primary" {...button} />}
       </div>
     </>
   );

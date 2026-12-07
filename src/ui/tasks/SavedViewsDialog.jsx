@@ -1,4 +1,9 @@
 // Saved views dialog: saves the current filters, sorting and columns under a name and lists the views to open, update or delete.
+import { Button } from '@fluentui/react-components';
+import { DangerButton } from '../kit/DangerButton.jsx';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 
@@ -14,13 +19,13 @@ export function SavedViewsDialog() {
   });
   return (
     <>
-      <div className="modal-heading"><div><div className="eyebrow">{t("TASK")}</div><h2>{t("Saved views")}</h2></div><button type="button" className="icon-button" data-close="" aria-label={t("Close")}><Icon name="close" /></button></div>
+      <DialogHeading eyebrow={t("TASK")} title={t("Saved views")} />
       <p className="section-description">{t("Save filters, sorting and columns to reapply them in one click. Views belong to this organization only.")}</p>
       <p className="filter-note">{t("A view for every release date is created automatically: you find them in the views menu, under “Upcoming releases” and “Past releases”.")}</p>
-      <form id="saved-view-form" className="form-grid" onSubmit={save}><label className="field full">{t("View name")}<input name="name" maxLength={60} required autoComplete="off" placeholder={t("e.g. Next release")} /></label><div className="modal-actions full"><span className="spacer" /><button type="submit" className="button primary">{t("Save current view")}</button></div></form>
+      <form id="saved-view-form" className="form-grid" onSubmit={save}><FieldBox label={t("View name")} className="full"><TextInput name="name" maxLength={60} required autoComplete="off" placeholder={t("e.g. Next release")} /></FieldBox><div className="modal-actions full"><span className="spacer" /><Button type="submit" appearance="primary">{t("Save current view")}</Button></div></form>
       <div className="saved-view-list" id="saved-view-list" onClick={act}>
         {savedViews.length ? savedViews.map(saved => (
-          <article key={saved.id} className="saved-view-item"><div className="saved-view-info"><strong>{saved.name}</strong><small>{app.savedViews.savedViewSummary(saved)}</small></div><button type="button" className="button small primary" data-view-action="apply" data-view-id={saved.id}>{t("Open")}</button><button type="button" className="button small" data-view-action="update" data-view-id={saved.id}>{t("Update")}</button><button type="button" className="button small danger" data-view-action="delete" data-view-id={saved.id} aria-label={fill("Delete view {0}", saved.name)}><Icon name="close" /></button></article>
+          <article key={saved.id} className="saved-view-item"><div className="saved-view-info"><strong>{saved.name}</strong><small>{app.savedViews.savedViewSummary(saved)}</small></div><Button type="button" size="small" appearance="primary" data-view-action="apply" data-view-id={saved.id}>{t("Open")}</Button><Button type="button" size="small" data-view-action="update" data-view-id={saved.id}>{t("Update")}</Button><DangerButton size="small" data-view-action="delete" data-view-id={saved.id} aria-label={fill("Delete view {0}", saved.name)} title={fill("Delete view {0}", saved.name)} icon={<Icon name="close" />} /></article>
         )) : <p className="backup-empty">{t("You have not saved any views yet.")}</p>}
       </div>
     </>

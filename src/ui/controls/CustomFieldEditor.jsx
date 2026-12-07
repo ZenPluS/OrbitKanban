@@ -1,15 +1,15 @@
-// Editor of one custom column in the task form, with the same markup as fieldEditors.customEditors.
+// Editor of one custom column in the forms, on the Fluent fields and controls of the dialogs.
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Select } from '@fluentui/react-components';
 import { ColumnSchema } from '../shared.js';
 import { useApp, useText } from '../view/AppContext.js';
 import { ChoiceButton } from '../kit/ChoiceButton.jsx';
 import { ReferenceButton } from '../kit/ReferenceButton.jsx';
 import { ReferenceChips } from '../kit/ReferenceChips.jsx';
-import { classes } from '../kit/classes.js';
-import { boxProps, controlProps, useChoiceControl } from './FieldProps.js';
-import { FieldError } from './FieldError.jsx';
-import { RequiredText } from './RequiredText.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
+import { requiredProps, useChoiceControl } from './FieldProps.js';
 import { PlatformField } from './PlatformField.jsx';
 import { RichEditor } from './RichEditor.jsx';
 
@@ -31,45 +31,39 @@ function ChosenValues({ field, record, kind, initial, box, onEdit }) {
 }
 
 export function CustomFieldEditor({ field, record, kind = 'tasks', box, onEdit }) {
-  const app = useApp(), { t } = useText(), value = record.customFields?.[field.id];
+  const app = useApp(), { t } = useText(), value = record.customFields?.[field.id], control = requiredProps(box);
   if (field.type === 'richtext') return <RichEditor id={`editor-${field.id}`} label={field.name} html={value || ''} translateLabel={false} box={box} />;
   if (field.type === 'platform') return <PlatformField field={field} value={value} box={box} />;
   if (field.type === 'child') {
     const tasks = app.cells.referenceTasks(app.cells.referenceIds(record, field));
     return (
-      <div {...boxProps(box, 'field reference-field')}>
-        <span className="field-label"><RequiredText box={box}>{field.name}</RequiredText></span>
+      <FieldBox box={box} className="reference-field" label={field.name} hint={t("Filled in automatically from the tasks that list this one as a predecessor.")}>
         <div className="reference-chips" data-reference-field={field.id}>{tasks.length ? <ReferenceChips tasks={tasks} interactive={false} /> : <span className="muted">{t("No successors yet")}</span>}</div>
-        <small>{t("Filled in automatically from the tasks that list this one as a predecessor.")}</small>
-        <FieldError box={box} />
-      </div>
+      </FieldBox>
     );
   }
   let input;
   if (field.type === 'parent' || field.type === 'multiselect') input = <ChosenValues field={field} record={record} kind={kind} initial={value || []} box={box} onEdit={onEdit} />;
   else if (field.type === 'boolean') input = (
-    <select name={field.id} defaultValue={value === true ? 'true' : value === false ? 'false' : ''} {...controlProps(box)}>
+    <Select name={field.id} defaultValue={value === true ? 'true' : value === false ? 'false' : ''} {...control}>
       <option value="">—</option>
       <option value="true">{t("Yes")}</option>
       <option value="false">{t("No")}</option>
-    </select>
+    </Select>
   );
   else if (field.type === 'select') input = (
-    <select name={field.id} defaultValue={value || ''} {...controlProps(box)}>
+    <Select name={field.id} defaultValue={value || ''} {...control}>
       <option value="">—</option>
       {ColumnSchema.choices(field).map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-    </select>
+    </Select>
   );
   else {
     const numeric = NUMERIC.includes(field.type);
-    input = <input name={field.id} type={field.type === 'date' ? 'date' : numeric ? 'number' : 'text'} step={numeric ? 'any' : undefined} maxLength={numeric ? undefined : 200000} min={field.type === 'effort' ? '0' : undefined} defaultValue={value ?? ''} {...controlProps(box)} />;
+    input = <TextInput name={field.id} type={field.type === 'date' ? 'date' : numeric ? 'number' : 'text'} step={numeric ? 'any' : undefined} maxLength={numeric ? undefined : 200000} min={field.type === 'effort' ? '0' : undefined} defaultValue={String(value ?? '')} {...control} />;
   }
   return (
-    <label {...boxProps(box, classes('field', field.type === 'parent' && 'reference-field'))}>
-      <RequiredText box={box}>{field.name}</RequiredText>
+    <FieldBox box={box} className={field.type === 'parent' ? 'reference-field' : undefined} label={field.name} hint={field.type === 'effort' ? t("Value in hours") : undefined}>
       {input}
-      {field.type === 'effort' && <small>{t("Value in hours")}</small>}
-      <FieldError box={box} />
-    </label>
+    </FieldBox>
   );
 }

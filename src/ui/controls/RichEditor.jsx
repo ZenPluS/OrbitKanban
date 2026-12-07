@@ -1,9 +1,9 @@
-// Rich text editor of the forms: formatting toolbar and a sanitized editable area, read back through its innerHTML on save.
+// Rich text editor of the forms: Fluent's formatting toolbar over a sanitized editable area, read back through its innerHTML on save.
 import { useRef, useState } from 'react';
+import { Toolbar, ToolbarButton, useFieldControlProps_unstable } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
-import { boxProps, controlProps } from './FieldProps.js';
-import { FieldError } from './FieldError.jsx';
-import { RequiredText } from './RequiredText.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { requiredProps } from './FieldProps.js';
 
 const COMMANDS = [
   ['bold', "Bold", t => <b>{t("B")}</b>],
@@ -14,12 +14,12 @@ const COMMANDS = [
   ['removeFormat', "Clear formatting", t => t("Tx")]
 ];
 
-// disabled (bulk edit) turns the editing off and states it with aria-disabled; editors without the prop are always editable.
-// toolbarHidden and placeholder (the to-do card editor) hide the formatting buttons and label the empty editable area.
-export function RichEditor({ id, label, html, translateLabel = true, box, disabled, toolbarHidden, placeholder }) {
+// Drawn inside the Field, which gives the editable area its label, required state and error description.
+function RichArea({ id, html, box, disabled, toolbarHidden, placeholder }) {
   const app = useApp(), { t } = useText(), editor = useRef(null);
   // The editable area owns its content after the first render, so later renders never reset what the user typed.
   const [content] = useState(() => ({ __html: app.richText.sanitize(html) }));
+  const control = useFieldControlProps_unstable({ id, ...requiredProps(box) }, { supportsLabelFor: false, supportsRequired: false });
   const run = command => {
     editor.current.focus();
     document.execCommand(command, false);
@@ -31,16 +31,25 @@ export function RichEditor({ id, label, html, translateLabel = true, box, disabl
     else document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
   };
   return (
-    <div {...boxProps(box, 'field full')}>
-      <span className="field-label" id={`${id}-label`}><RequiredText box={box}>{translateLabel ? t(label) : label}</RequiredText></span>
-      <div className="rich-editor">
-        <div className="rich-toolbar" data-editor={id} hidden={toolbarHidden}>
-          {COMMANDS.map(([command, title, face]) => <button key={command} type="button" data-command={command} title={t(title)} onMouseDown={event => event.preventDefault()} onClick={() => run(command)}>{face(t)}</button>)}
-        </div>
-        <div ref={editor} id={id} className="editable" contentEditable={!disabled} aria-disabled={disabled === undefined ? undefined : String(disabled)} role="textbox" aria-multiline="true" aria-labelledby={`${id}-label`} data-placeholder={placeholder} {...controlProps(box)}
-          onPaste={paste} onDrop={event => event.preventDefault()} dangerouslySetInnerHTML={content} />
-      </div>
-      <FieldError box={box} />
+    <div className="rich-editor">
+      <Toolbar size="small" className="rich-toolbar" data-editor={id} aria-label={t("Formatting")} hidden={toolbarHidden}>
+        {COMMANDS.map(([command, title, face]) => (
+          <ToolbarButton key={command} type="button" data-command={command} title={t(title)} aria-label={t(title)} disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => run(command)}>{face(t)}</ToolbarButton>
+        ))}
+      </Toolbar>
+      <div {...control} ref={editor} className="editable" contentEditable={!disabled} aria-disabled={disabled === undefined ? undefined : String(disabled)} role="textbox" aria-multiline="true" data-placeholder={placeholder}
+        onPaste={paste} onDrop={event => event.preventDefault()} dangerouslySetInnerHTML={content} />
     </div>
+  );
+}
+
+// disabled (bulk edit) turns the editing off and states it with aria-disabled; editors without the prop are always editable.
+// toolbarHidden and placeholder (the to-do card editor) hide the formatting buttons and label the empty editable area.
+export function RichEditor({ id, label, html, translateLabel = true, box, disabled, toolbarHidden, placeholder }) {
+  const { t } = useText();
+  return (
+    <FieldBox box={box} className="rich-field full" label={translateLabel ? t(label) : label} labelId={`${id}-label`}>
+      <RichArea id={id} html={html} box={box} disabled={disabled} toolbarHidden={toolbarHidden} placeholder={placeholder} />
+    </FieldBox>
   );
 }

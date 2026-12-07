@@ -12,6 +12,7 @@ export class ThemePainter extends Component {
   #currentTheme = null;
   #fluentTheme = null;
   #fluentThemeKey = '';
+  #fluentAreasKey = '';
   get fluentTheme() { return this.#fluentTheme; }
   refreshFluentTheme(theme = this.#currentTheme) {
     if (!theme) return;
@@ -19,11 +20,13 @@ export class ThemePainter extends Component {
     const font = Typography.FONT_FAMILIES.find(item => item.id === (settings?.fontFamily || Typography.DEFAULT_FONT_FAMILY));
     const fontFamily = font?.css || Typography.FONT_FAMILIES[0].css;
     const basePercent = settings?.fontSizes?.base || 100;
-    const key = [theme.background, theme.surface, theme.text, theme.accent, fontFamily, basePercent].join('|');
-    if (key === this.#fluentThemeKey) return;
+    const key = [theme.background, theme.surface, theme.text, theme.accent, fontFamily, basePercent].join('|'), areasKey = JSON.stringify(settings?.fontSizes ?? null);
+    if (key === this.#fluentThemeKey && areasKey === this.#fluentAreasKey) return;
     this.#currentTheme = theme;
+    if (key !== this.#fluentThemeKey) this.#fluentTheme = FluentThemeBridge.toFluentTheme(theme, { fontFamily, basePercent });
     this.#fluentThemeKey = key;
-    this.#fluentTheme = FluentThemeBridge.toFluentTheme(theme, { fontFamily, basePercent });
+    // A change of another area's size keeps the theme but still redraws the AreaScope providers, which scale to their own size.
+    this.#fluentAreasKey = areasKey;
     this.app.view.refresh('fluent-theme');
   }
   // Readable label color on accent fills and per-theme icon gradients, computed once per color combination.
