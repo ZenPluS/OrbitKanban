@@ -1308,7 +1308,7 @@ export class SmokeTests extends Component {
         const editor = this.$('#todo-note-editor');
         editor.textContent = 'Portable note';
         const noteColor = this.$('#todo-color');
-        noteColor.value = '#ffffff'; noteColor.dispatchEvent(new Event('input'));
+        typeInto(noteColor, '#ffffff');
         const headerColor = getComputedStyle(form.querySelector('.todo-form-header')).backgroundColor;
         check(getComputedStyle(form).backgroundColor === 'rgb(255, 255, 255)' && headerColor !== 'rgb(255, 255, 255)' && getComputedStyle(editor).color === 'rgb(0, 0, 0)', 'White sticky note uses a darker header and readable text');
         check(form.querySelector('.rich-toolbar').hidden && getComputedStyle(editor).borderWidth === '0px', 'Sticky note opens with a borderless editor and hidden formatting tools');
@@ -1348,6 +1348,12 @@ export class SmokeTests extends Component {
           itemEditor.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }));
         }
         check(Boolean(itemEditor.querySelector('b, strong')) && Boolean(itemEditor.querySelector('i, em')) && Boolean(itemEditor.querySelector('u')), 'All three keyboard formatting shortcuts also work on checklist items');
+        this.$('#todo-add-item').click();
+        const addedItem = this.$('#todo-editor-items').lastElementChild;
+        const addedFocused = document.activeElement === addedItem.querySelector('.todo-item-text');
+        addedItem.querySelector('.todo-item-text').textContent = 'Removed item';
+        addedItem.querySelector('[data-remove-item]').click();
+        check(addedFocused && this.$('#todo-editor-items').children.length === 1 && this.$('.todo-item-text') === itemEditor && itemEditor.textContent === 'First item' && itemEditor.querySelector('b, strong'), 'Removing a checklist item keeps the text typed in the other items');
         form.requestSubmit();
         await waitFor(() => !this.state.saving && !this.$('#modal').open && this.state.data.todos.some(card => card.title === 'Smoke checklist'));
         const card = this.state.data.todos.find(entry => entry.title === 'Smoke checklist'), row = () => this.$(`[data-todo="${CSS.escape(card.id)}"]`);
@@ -1698,9 +1704,12 @@ export class SmokeTests extends Component {
       const duplicateIssueForm = this.$('#issue-form');
       check(this.$('#issue-duplicate').hidden, 'No duplicate warning for a new empty association');
       duplicateIssueForm.elements.code.value = 'SMOKE-DUP';
-      duplicateIssueForm.elements.incident.value = ' inc-smoke ';
-      duplicateIssueForm.elements.incident.dispatchEvent(new Event('input'));
+      typeInto(duplicateIssueForm.elements.incident, ' inc-smoke ');
       check(!this.$('#issue-duplicate').hidden && this.$('#issue-duplicate').textContent.includes('INC-SMOKE') && this.$('#issue-duplicate').textContent.includes('smoke-1 · PRB-SMOKE'), 'Immediate warning for an existing incident, regardless of case or whitespace');
+            typeInto(duplicateIssueForm.elements.incident, 'INC-SMOKE-UNIQUE');
+            const uniqueHidden = this.$('#issue-duplicate').hidden && !this.$('#issue-duplicate').textContent;
+            typeInto(duplicateIssueForm.elements.incident, ' inc-smoke ');
+            check(uniqueHidden && !this.$('#issue-duplicate').hidden, 'The duplicate warning follows the incident while typing');
       duplicateIssueForm.requestSubmit();
       await waitFor(() => !this.state.saving && !this.$('#modal').open);
       const smokeIssue = this.state.data.issues.find(issue => issue.incident === 'INC-SMOKE'), duplicateIssue = this.state.data.issues.find(issue => issue.code === 'SMOKE-DUP');
