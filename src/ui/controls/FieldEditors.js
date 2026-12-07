@@ -6,16 +6,18 @@ export class FieldEditors extends Component {
   editor(id, label, html, translateLabel = true) {
     return this.ui`<div class="field full"><span class="field-label" id="${id}-label">${this.esc(translateLabel ? this.t(label) : label)}</span><div class="rich-editor"><div class="rich-toolbar" data-editor="${id}"><button type="button" data-command="bold" title="Bold"><b>B</b></button><button type="button" data-command="italic" title="Italic"><i>I</i></button><button type="button" data-command="underline" title="Underline"><u>U</u></button><button type="button" data-command="insertUnorderedList" title="Bulleted list">• List</button><button type="button" data-command="insertOrderedList" title="Numbered list">1. List</button><button type="button" data-command="removeFormat" title="Clear formatting">Tx</button></div><div id="${id}" class="editable" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="${id}-label">${this.app.richText.sanitize(html)}</div></div></div>`;
   }
+  // Editors drawn by React wire their own toolbar and editable area.
   wireEditors() {
     this.app.cells.wireChoicePickers();
     document.querySelectorAll('[data-command]').forEach(b => {
+      if (this.app.view.owns(b)) return;
       b.onmousedown = e => e.preventDefault();
       b.onclick = () => {
         const editor = document.getElementById(b.closest('[data-editor]').dataset.editor);
         editor.focus(); document.execCommand(b.dataset.command, false);
       };
     });
-    document.querySelectorAll('.editable').forEach(el => this.wireEditable(el));
+    document.querySelectorAll('.editable').forEach(el => { if (!this.app.view.owns(el)) this.wireEditable(el); });
   }
   wireEditable(el) {
     el.addEventListener('paste', e => {
