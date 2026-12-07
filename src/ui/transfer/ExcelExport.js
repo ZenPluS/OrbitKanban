@@ -1,6 +1,8 @@
 // Excel export of the current situation.
+import { createElement } from 'react';
 import { Component } from '../core/Component.js';
 import { ColumnSchema, Common, IssueMatcher, OrganizationTransfer, PlatformLinks, TaskLinks, TaskOrder, XlsxWriter } from '../shared.js';
+import { ExcelDialog } from './ExcelDialog.jsx';
 
 export class ExcelExport extends Component {
   // ---- Excel export of the current situation ----
@@ -180,38 +182,27 @@ export class ExcelExport extends Component {
     }
     return XlsxWriter.buildWorkbook({ title: `${Common.APP_NAME} · ${organization}`, creator: Common.APP_NAME, application: Common.APP_NAME, created: now, sheets });
   }
-  async #exportExcel(options) {
+  async exportExcel(options) {
     const organization = this.state.organizations.find(o => o.id === this.state.activeOrganizationId)?.name || '';
     const bytes = await this.situationWorkbook(options);
     const result = await this.workspaceApi.exportSpreadsheet(OrganizationTransfer.situationFileName(organization, this.currentLanguage()), bytes);
     if (result) this.app.notifier.notify("Excel exported:", false, result.fileName);
     return result;
   }
+  // Milestones and kanban need the column they are built on.
+  sheetEnabled = id => id !== 'milestones' && id !== 'kanban' || this.hasColumn(id === 'milestones' ? 'releaseDate' : 'status');
+  // Options chosen in the export dialog; valid ones are offered again by the next export.
+  chooseExcel(fields) {
+    const options = { scope: fields.get('scope') || 'view', columns: fields.get('columns') || 'visible', sheets: fields.getAll('sheets') };
+    if (!options.sheets.length) throw new Error("Choose at least one sheet to export.");
+    if (options.scope === 'selected' && !this.state.selectedTasks.size) throw new Error("Select at least one task.");
+    this.excelChoices = options;
+    return options;
+  }
   excelDialog(preset = {}) {
-    const selected = this.state.data.tasks.filter(task => this.state.selectedTasks.has(task.id)).length, choices = { ...this.excelChoices, ...preset };
-    const enabledSheet = id => id !== 'milestones' && id !== 'kanban' || this.hasColumn(id === 'milestones' ? 'releaseDate' : 'status');
-    if (choices.scope === 'selected' && !selected) choices.scope = 'view';
-    const columns = this.configuredColumns();
-    const radio = (name, value, title, detail, disabled = false) => `<label class="choice-card ${disabled ? 'is-disabled' : ''}"><input type="radio" name="${name}" value="${value}" ${choices[name] === value ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span><strong>${this.esc(this.t(title))}</strong><small>${this.esc(detail)}</small></span></label>`;
-    const sheetCards = this.EXCEL_SHEETS.map(([id, name, detail]) => `<label class="choice-card ${enabledSheet(id) ? '' : 'is-disabled'}"><input type="checkbox" name="sheets" value="${id}" ${choices.sheets.includes(id) && enabledSheet(id) ? 'checked' : ''} ${enabledSheet(id) ? '' : 'disabled'}><span><strong>${this.esc(typeof name === 'number' ? this.app.sections.nameOf(id) : this.t(name))}</strong><small>${this.esc(this.t(enabledSheet(id) ? detail : "Restore the required column to export this view."))}</small></span></label>`).join('');
-    this.app.modal.openModal(this.ui`<form id="excel-form" novalidate><div class="modal-heading"><div><div class="eyebrow">EXCEL</div><h2>Export to Excel</h2></div><button type="button" class="icon-button" data-close aria-label="Close">${this.ico('close')}</button></div>
-    <p class="section-description">Create an .xlsx workbook. Summary, milestones and kanban follow the selected tasks. “As shown” also applies issue filters; the other options export all issues.</p>
-    <fieldset class="excel-group"><legend>Tasks to export</legend><div class="choice-grid">${radio('scope', 'view', "As shown in the list", this.app.transfer.fillText("{0} · current filters and sorting", this.plural(this.app.taskFilter.filteredTasks().length, "tasks")))}${radio('scope', 'all', "All tasks", this.app.transfer.fillText("{0}, hidden ones included", this.plural(this.state.data.tasks.length, "tasks")))}${radio('scope', 'selected', "Selected only", selected ? this.app.transfer.fillText("{0} selected", selected) : this.t("No task selected"), !selected)}</div></fieldset>
-    <fieldset class="excel-group"><legend>Task and issue sheet columns</legend><div class="choice-grid">${radio('columns', 'visible', "Columns visible in the list", this.app.transfer.fillText("Tasks: {0} · Issues: {1}", this.app.columns.shownColumns().length, this.app.columns.shownIssueColumns().length))}${radio('columns', 'all', "All columns", this.app.transfer.fillText("Tasks: {0} · Issues: {1}", columns.length, this.configuredColumns('issues').length))}</div></fieldset>
-    <fieldset class="excel-group"><legend>Sheets</legend><div class="choice-grid sheets">${sheetCards}</div></fieldset>
-    <div class="modal-actions"><span class="spacer"></span><button type="button" class="button" data-close>Cancel</button><button type="submit" class="button primary" id="excel-save">${this.ico('excel')}${this.esc(this.t("Export"))}</button></div></form>`);
-    const form = this.$('#excel-form');
-    form.onsubmit = this.app.notifier.action(async event => {
-      event.preventDefault();
-      const fields = new FormData(form), options = { scope: fields.get('scope') || 'view', columns: fields.get('columns') || 'visible', sheets: fields.getAll('sheets') };
-      if (!options.sheets.length) throw new Error("Choose at least one sheet to export.");
-      if (options.scope === 'selected' && !this.state.selectedTasks.size) throw new Error("Select at least one task.");
-      this.excelChoices = options;
-      this.$('#excel-save').disabled = true;
-      try {
-        if (await this.#exportExcel(options) && this.$('#modal').open && this.$('#excel-form') === form) this.$('#modal').close();
-      } finally { if (form.isConnected) this.$('#excel-save').disabled = false; }
-    });
+    const choices = { ...this.excelChoices, ...preset };
+    if (choices.scope === 'selected' && !this.state.data.tasks.some(task => this.state.selectedTasks.has(task.id))) choices.scope = 'view';
+    this.app.modal.openModal(createElement(ExcelDialog, { choices }));
   }
   install() {
     document.addEventListener('click', event => { if (this.state.data && event.target.closest('[data-excel-export]')) this.excelDialog(); });
