@@ -1062,8 +1062,7 @@ export class SmokeTests extends Component {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }));
       check(this.$('#modal').open && this.$('#global-search-input'), 'Ctrl+K opens global search from another tab');
       const searchTask = this.state.data.tasks.find(task => !task.hidden);
-      this.$('#global-search-input').value = searchTask.code;
-      this.$('#global-search-input').dispatchEvent(new Event('input', { bubbles: true }));
+      typeInto(this.$('#global-search-input'), searchTask.code);
       check(this.$('#global-search-results [data-global-kind="task"]')?.dataset.globalId === searchTask.id, "Global search finds tasks by code");
       this.$('#global-search-results [data-global-kind="task"]').click();
       await waitFor(() => this.$('#task-form'));
