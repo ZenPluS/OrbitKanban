@@ -6,6 +6,7 @@ import { FooterView } from './FooterView.jsx';
 import { UpdateNotice } from '../settings/UpdateNotice.jsx';
 import { ModalHost } from '../dialogs/ModalHost.jsx';
 import { ToastHost } from '../feedback/ToastHost.jsx';
+import { FormDesignerHost } from '../settings/designer/FormDesignerHost.jsx';
 
 export function AppView() {
   return (
@@ -19,6 +20,7 @@ export function AppView() {
       </main>
       <ModalHost />
       <ToastHost />
+      <FormDesignerHost />
     </>
   );
 }

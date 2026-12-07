@@ -511,7 +511,7 @@ export class SmokeTests extends Component {
         const centre = element => { const box = element.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; };
         const tap = element => { const [x, y] = centre(element); pointer(element, 'pointerdown', x, y); pointer(element, 'pointerup', x, y); };
         const dragTo = (source, [x, y]) => { const [sx, sy] = centre(source); pointer(source, 'pointerdown', sx, sy); pointer(source, 'pointermove', sx + 8, sy + 8); pointer(source, 'pointermove', x, y); pointer(source, 'pointerup', x, y); };
-        const change = (element, value) => { if (element.type === 'checkbox') element.checked = value; else element.value = value; element.dispatchEvent(new Event(element.type === 'checkbox' || element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+        const change = (element, value) => element.type === 'checkbox' ? setChecked(element, value) : element.tagName === 'SELECT' ? changeTo(element, value) : typeInto(element, value);
         this.$('#open-form-designer').click();
         const designer = this.$('#form-designer'), inDesigner = selector => designer.querySelector(selector), onForm = id => inDesigner(`#designer-layout [data-designer-field="${id}"]`);
         check(designer?.open && designer.getBoundingClientRect().width >= innerWidth - 1 && designer.querySelectorAll('[data-palette-field]').length === fieldCount && designer.querySelectorAll('#designer-layout .designer-item').length === fieldCount && inDesigner('.designer-ghost .designer-ghost-app') && inDesigner('#designer-modal.task-form'), 'Form designer opens full screen with the field list, the blurred app and a live form preview');
@@ -523,6 +523,12 @@ export class SmokeTests extends Component {
         change(inDesigner('#designer-field-section'), attachmentsSection);
         check(attachmentsSection && inDesigner('[data-palette-field="attachments"]') && inDesigner('[data-designer-field="attachments"] .designer-attachment-preview') && attachmentResizeWorks && onForm('attachments')?.closest(`[data-designer-section="${attachmentsSection}"]`), 'Attachments can be moved and resized in the task form designer');
         check(!inDesigner('#designer-apply') && inDesigner('#designer-save.primary') && inDesigner('.designer-tools').querySelectorAll('.button.primary').length === 1, 'The designer offers a single save action');
+        const search = inDesigner('#designer-search'), codeItem = onForm('code');
+        search.focus(); change(search, inDesigner('[data-palette-field="code"] .designer-palette-name').firstChild.textContent);
+        const filtered = designer.querySelectorAll('[data-palette-field]').length, searchKeptFocus = document.activeElement === search;
+        change(search, '');
+        tap(onForm('description'));
+        check(filtered > 0 && filtered < fieldCount && searchKeptFocus && designer.querySelectorAll('[data-palette-field]').length === fieldCount && onForm('code') === codeItem && inDesigner('#designer-layout [data-designer-field="description"].is-selected'), 'The field search filters the list while typing and selecting a field keeps the form preview as it is');
         if (this.app.themePainter.customTitleBar()) {
           const area = navigator.windowControlsOverlay.getTitlebarAreaRect(), controls = innerWidth - area.x - area.width, bar = inDesigner('.designer-bar'), region = element => getComputedStyle(element).getPropertyValue('-webkit-app-region');
           check(controls >= 90 && region(bar) === 'drag' && [...bar.querySelectorAll('button')].every(button => region(button) === 'no-drag' && button.getBoundingClientRect().right <= innerWidth - controls) && bar.getBoundingClientRect().height >= area.height && this.app.themePainter.windowChromeSent.background === document.documentElement.style.getPropertyValue('--surface'), 'The designer bar drags the window, keeps its buttons clear of the window controls and lends them its color');
