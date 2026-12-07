@@ -1,6 +1,7 @@
 // Storage panel: data folder, backup export and import, workspace clearing and the daily backups that BackupSettings lists.
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BackupList } from './BackupList.jsx';
 
 export function StoragePanel() {
   const { state, settingsView } = useApp(), { t } = useText();
@@ -23,8 +24,7 @@ export function StoragePanel() {
           <div><h3>{t("Automatic backups")}</h3><p className="section-description">{t("One copy per day, kept in the data folder for the last 14 days. You can restore one without losing the current archive: the standard .bak backup is created first.")}</p></div>
           <button type="button" className="button small" id="refresh-backups" onClick={settingsView.refreshBackups}>{t("Refresh backups")}</button>
         </div>
-        <p id="backup-status" className="muted" role="status" aria-live="polite" />
-        <div id="backup-list" onClick={settingsView.restoreBackup} />
+        <BackupList />
       </div>
       <p className="muted">{t("To share the app, close it and copy the executable together with the data folder. Do not run copies using the same data folder at the same time.")}</p>
     </section>

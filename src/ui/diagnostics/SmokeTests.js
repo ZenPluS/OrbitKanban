@@ -384,7 +384,9 @@ export class SmokeTests extends Component {
       this.$('#settings-button').click();
       this.app.settings.showSettingsTab('navigation');
       const position = this.$('#sidebar-position');
+      this.app.settings.refreshSettingsState();
       position.value = 'right'; position.dispatchEvent(new Event('change', { bubbles: true }));
+      check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-navigation .settings-tab-dot').hidden, 'Choosing a sidebar position flags the Navigation tab at once');
       await tick();
       check(!document.documentElement.classList.contains('sidebar-right') && !this.$('#unsaved-banner').hidden && !this.$('#settings-tab-navigation .settings-tab-dot').hidden, 'Sidebar position remains a draft until settings are saved');
       this.$('#save-settings').click();
@@ -2546,7 +2548,7 @@ export class SmokeTests extends Component {
       const upload = new DataTransfer();
       upload.items.add(new File([imageBlob], 'logo.png', { type: 'image/png' }));
       this.$('#create-logo-file').files = upload.files;
-      this.$('#create-logo-file').dispatchEvent(new Event('change'));
+      this.$('#create-logo-file').dispatchEvent(new Event('change', { bubbles: true }));
       await waitFor(() => Boolean(this.$('#create-logo-preview img')) && !this.$('#create-logo-file').disabled);
       const creationLogo = this.$('#create-logo-preview img').src;
       check(this.$('#create-logo-preview .theme-swatches').children.length === 4 && this.state.view === 4, "New organization is created in Settings with a logo and four-color preview");
@@ -2573,7 +2575,8 @@ export class SmokeTests extends Component {
       this.$('#save-settings').click();
       await waitFor(() => this.state.data.settings.language === 'de' && !this.state.saving);
       check(document.documentElement.lang === 'de' && this.$('#current-tab').textContent === 'Einstellungen' && this.$('#save-settings').textContent === 'Einstellungen speichern' && this.$('#manage-organizations').textContent === 'Manage organizations' && this.$('#theme-count').textContent.endsWith('themes'), 'Cached repository language uses English for missing strings');
-      await this.$('#reload-languages').onclick();
+      const languageOperation = async selector => { this.$(selector).click(); await waitFor(() => !this.app.languages.busy); await tick(); };
+      await languageOperation('#reload-languages');
       check(this.$('#toast').textContent === 'Language repositories updated.' && this.$('#language').value === 'de' && this.$('#current-tab').textContent === 'Einstellungen' && this.state.settingsTab === 'languages', 'Reloading cached languages updates the tab without losing the selection');
       {
         const languageApi = this.app.languages.workspaceApi, originalName = this.$('#organization-name').value;
@@ -2595,28 +2598,28 @@ export class SmokeTests extends Component {
             return structuredClone(info);
           } };
           this.$('#language-repository').value = 'demo/languages';
-          await this.$('#add-language-repository').onclick();
+          await languageOperation('#add-language-repository');
           check(calls.some(([operation, repository]) => operation === 'add' && repository === 'demo/languages') && this.$('#language option[value="es"]') && this.$('[data-language-remove="demo/languages"]'), 'Adding a language repository registers its languages and offers reference removal');
-          const refreshing = this.$('[data-language-refresh="demo/languages"]').onclick();
+          this.$('[data-language-refresh="demo/languages"]').click();
           await waitFor(() => Boolean(finishRefresh));
           check(this.$('#add-language-repository').disabled && this.$('#reload-languages').disabled && this.$('#languages-details [role="status"]'), 'Repository download immediately disables duplicate actions and shows progress');
           this.$('#organization-name').value = 'Pending language refresh';
           this.$('#organization-name').dispatchEvent(new Event('input', { bubbles: true }));
           this.$('#language').value = 'en';
           this.$('#language').dispatchEvent(new Event('change', { bubbles: true }));
-          finishRefresh(); await refreshing;
+          finishRefresh(); await waitFor(() => !this.app.languages.busy); await tick();
           check(this.$('#organization-name').value === 'Pending language refresh' && this.$('#language').value === 'en' && this.app.settings.settingsChanged(), 'Repository refresh preserves organization and language edits made while the download was pending');
-          await this.$('[data-language-remove="demo/languages"]').onclick();
+          await languageOperation('[data-language-remove="demo/languages"]');
           check(!this.$('[data-language-remove="demo/languages"]') && this.$('#organization-name').value === 'Pending language refresh' && this.$('#language').value === 'en', 'Removing a language reference keeps unsaved settings intact');
           failRefresh = true;
-          await this.$('[data-language-refresh="zenplus/orbit_languages"]').onclick();
+          await languageOperation('[data-language-refresh="zenplus/orbit_languages"]');
           check(this.$('#toast').classList.contains('error') && this.$('#toast').textContent === 'Expected language repository failure' && !this.$('#add-language-repository').disabled && Translator.has('de'), 'Failed repository refresh reports the error, retains translations and restores usable controls');
         } finally {
           this.app.languages.workspaceApi = languageApi;
           await this.app.languages.loadLanguages();
           this.$('#organization-name').value = originalName;
           this.$('#organization-name').dispatchEvent(new Event('input', { bubbles: true }));
-          this.$('#language').innerHTML = this.app.languages.languageOptions('de');
+          this.$('#language').value = 'de';
           this.$('#language').dispatchEvent(new Event('change', { bubbles: true }));
         }
       }
