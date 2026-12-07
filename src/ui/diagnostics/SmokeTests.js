@@ -1970,7 +1970,7 @@ export class SmokeTests extends Component {
       check(this.$('#modal').open && this.$('#toast').textContent === this.t("Group names must be unique.") && this.state.data.groups.filter(group => group.name.toLowerCase() === 'smoke bulk group').length === 1, "Group names are unique regardless of case");
       groupForm().elements.name.value = 'Smoke group activity';
       this.$('#group-description-editor').innerHTML = '<p>Smoke group description</p>';
-      const groupSearch = value => { this.$('#group-task-search').value = value; this.$('#group-task-search').dispatchEvent(new Event('input')); };
+      const groupSearch = value => typeInto(this.$('#group-task-search'), value);
       const shownOptions = () => [...groupForm().querySelectorAll('.group-task-option')].filter(option => !option.hidden);
       groupSearch('bulk-3');
       check(shownOptions().length === 1 && shownOptions()[0].querySelector('input').value === bulkThree.id, "The group editor finds tasks by code");
