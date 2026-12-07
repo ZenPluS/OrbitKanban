@@ -87,6 +87,11 @@ export class ColumnFilterPanel extends Component {
     const clear = this.$('#content [data-clear-column-filters]');
     if (clear) clear.onclick = () => { this.state.columnFilters[kind] = {}; this.app.savedViews.clearActiveSavedView(); this.app.shell.rerenderPreservingView(); };
   }
+  clearColumnFilters(kind) {
+    this.state.columnFilters[kind] = {};
+    this.app.savedViews.clearActiveSavedView();
+    this.app.shell.rerenderPreservingView();
+  }
   columnFilterDialog(id, kind) {
     const filter = structuredClone(this.state.columnFilters[kind][id] || ColumnFilters.emptyFilter()), spec = this.#filterSpec(id, kind), isDate = spec.type === 'date';
     const range = ['number', 'effort'].includes(spec.type), options = spec.type === 'boolean' ? [{ value: 'true', name: this.t("Yes") }, { value: 'false', name: this.t('No') }] : ['select', 'multiselect'].includes(spec.type) ? spec.options : undefined;

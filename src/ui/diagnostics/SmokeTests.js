@@ -851,7 +851,7 @@ export class SmokeTests extends Component {
         const transfer = new DataTransfer();
         transfer.items.add(new File([`Ticket;${taskFields.number.name};${taskFields.date.name};${taskFields.url.name}\nCSV-CUSTOM;42;2031-01-02;https://example.com/csv`], 'mapped.csv'));
         this.$('#csv-file-tasks').files = transfer.files;
-        this.$('#csv-file-tasks').dispatchEvent(new Event('change'));
+        this.$('#csv-file-tasks').dispatchEvent(new Event('change', { bubbles: true }));
         await waitFor(() => this.$('#modal').open && Boolean(this.$('#csv-import-form')));
         check(this.$('#csv-import').disabled && this.$('[data-csv-column="1"]').value === taskFields.number.id, 'CSV file selection suggests custom columns and requires code mapping');
         this.$('[data-csv-column="0"]').value = 'code'; this.$('[data-csv-column="0"]').dispatchEvent(new Event('change'));
@@ -1574,10 +1574,9 @@ export class SmokeTests extends Component {
       check(smokeTask().tagIds.includes(externalTag) && !smokeTask().tagIds.includes(tagOne) && smokeTask().tagIds.includes(tagTwo), 'Tag dropdown preserves additions made concurrently in other windows');
       await this.app.history.commit(next => { next.tasks.find(task => task.id === smokeTask().id).tagIds = [tagOne, tagTwo]; });
       this.app.shell.rerenderPreservingView();
-      this.$('#search').value = 'smoke-tag';
-      this.$('#search').dispatchEvent(new Event('input'));
+      typeInto(this.$('#search'), 'smoke-tag');
       check(document.querySelectorAll('#task-rows tr[data-task-row]').length === 1 && smokeRow(), "Task search includes tag names");
-      this.$('#search').value = ''; this.$('#search').dispatchEvent(new Event('input'));
+      typeInto(this.$('#search'), '');
       this.$('#columns-button').click();
       this.$('[data-column-visible="tags"]').click();
       this.$('#columns-apply').click();
@@ -1767,7 +1766,7 @@ export class SmokeTests extends Component {
       this.$(`#mark-menu [data-mark-choice="${paint.id}"]`).click();
       await waitFor(() => !this.state.saving && !this.app.rowMarks.markFlush);
       const listedRows = () => [...document.querySelectorAll('#task-rows tr[data-task-row]')];
-      const setHighlightFilter = value => { this.$('#highlight-filter').value = value; this.$('#highlight-filter').dispatchEvent(new Event('change')); };
+      const setHighlightFilter = value => changeTo(this.$('#highlight-filter'), value);
       setHighlightFilter(paint.id);
       check(listedRows().includes(smokeRow()), 'A task matches a filter for its additional highlight');
       setHighlightFilter(this.app.presenter.highlightsOf()[0].id);
@@ -1836,9 +1835,9 @@ export class SmokeTests extends Component {
       this.$('#select-all').click();
       check(!this.state.selectedTasks.size && this.$('#bulk-bar').hidden && selectBoxes().every(box => !box.checked), 'Header checkbox deselects all visible rows');
       this.$('#select-all').click();
-      this.$('#search').value = 'BULK-1'; this.$('#search').dispatchEvent(new Event('input'));
+      typeInto(this.$('#search'), 'BULK-1');
       check(this.state.selectedTasks.size === 3 && this.$('#bulk-count').textContent === `${this.app.transfer.fillText("{0} selected", 3)} · ${this.app.transfer.fillText("{0} not visible with the current filters", 2)}`, 'Selection is preserved when filters change, with a count of hidden rows');
-      this.$('#search').value = 'BULK-'; this.$('#search').dispatchEvent(new Event('input'));
+      typeInto(this.$('#search'), 'BULK-');
       doubleClick(selectBoxes()[0].closest('td'));
       check(!this.$('#modal').open, 'Double-clicking the selection checkbox does not open the editor');
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

@@ -19,12 +19,6 @@ export class SavedViews extends Component {
   releaseViewIds(groups = this.releaseViewGroups()) {
     return [...groups.upcoming, ...groups.past, ...(groups.unassigned ? [''] : [])].map(date => this.RELEASE_VIEW + date);
   }
-  releaseViewOptions(groups = this.releaseViewGroups()) {
-    const option = (date, label, count) => `<option value="${this.esc(this.RELEASE_VIEW + date)}" ${this.RELEASE_VIEW + date === this.state.activeSavedViewId ? 'selected' : ''}>${this.esc(`${label} (${count})`)}</option>`;
-    const upcoming = groups.upcoming.map(date => option(date, `◷ ${this.app.presenter.formatDate(date)}`, groups.counts.get(date))).join('') + (groups.unassigned ? option('', `◌ ${this.t("Unassigned")}`, groups.unassigned) : '');
-    const past = groups.past.map(date => option(date, `◷ ${this.app.presenter.formatDate(date)}`, groups.counts.get(date))).join('');
-    return (upcoming ? `<optgroup label="${this.esc(this.t("Upcoming releases"))}">${upcoming}</optgroup>` : '') + (past ? `<optgroup label="${this.esc(this.t("Past releases"))}">${past}</optgroup>` : '');
-  }
   applyReleaseView(id) {
     const date = id.slice(this.RELEASE_VIEW.length);
     if (!this.releaseViewIds().includes(id)) throw new Error(this.t("The saved view no longer exists."));
