@@ -1160,6 +1160,7 @@ export class SmokeTests extends Component {
       await waitFor(() => !this.state.saving && this.state.activeSavedViewId === smokeView.id && this.state.search === savedViewTask.code);
       check(this.state.statusFilter === savedViewTask.statusId && this.state.showHidden && this.state.sort[0].key === 'sequence' && this.state.sort[0].direction === 'desc' && this.app.columns.shownColumns().join() === 'code,releaseDate', 'Saved view reapplies filters, sorting, and columns');
       this.app.savedViews.openSavedViews();
+      check(this.$(`#saved-view-list [data-view-action="update"][data-view-id="${smokeView.id}"]`) && [...document.querySelectorAll('#saved-view-list .saved-view-item strong')].some(name => name.textContent === 'Smoke saved view') && !this.$('#saved-view-list .backup-empty'), 'Saved views dialog lists the view saved earlier with its actions');
       this.$('#saved-view-list [data-view-action="delete"]').click();
       check(this.$('#confirm-action'), 'Deleting a view requires confirmation');
       this.$('#confirm-action').click();
