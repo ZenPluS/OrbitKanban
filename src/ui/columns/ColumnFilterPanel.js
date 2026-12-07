@@ -1,6 +1,8 @@
 // Per-column filters, their bar and their dialog.
+import { createElement } from 'react';
 import { Component } from '../core/Component.js';
-import { ColumnFilters, ColumnSchema, CsvImporter, TaskOrder } from '../shared.js';
+import { ColumnFilters, ColumnSchema, CsvImporter } from '../shared.js';
+import { ColumnFilterDialog } from './ColumnFilterDialog.jsx';
 
 export class ColumnFilterPanel extends Component {
   #filterSpec(id, kind) {
@@ -48,22 +50,6 @@ export class ColumnFilterPanel extends Component {
     }
     return { dates: [...counts.keys()].sort(), counts, empty };
   }
-  // Dates are picked from the ones in the list instead of typed, because the native date input follows the browser's locale (mm/dd in English).
-  #dateFilterFields(filter, choices) {
-    const empty = ColumnFilters.EMPTY_VALUE, onlyEmpty = filter.empty === 'empty';
-    const anyDate = filter.empty === 'filled' && !filter.values.length && !filter.min && !filter.max;
-    const checked = new Set(onlyEmpty ? [empty] : anyDate ? choices.dates : filter.values);
-    const min = onlyEmpty ? '' : filter.min, max = onlyEmpty ? '' : filter.max;
-    const dates = [...new Set([...choices.dates, ...filter.values.filter(value => value !== empty)])].sort();
-    const bounds = [...new Set([...choices.dates, min, max].filter(Boolean))].sort();
-    const option = (value, label, color, count) => `<label class="date-filter-option"><input type="checkbox" name="values" value="${this.esc(value)}" ${checked.has(value) ? 'checked' : ''}><span class="date-pill" style="--date:${color}">${this.ico('calendar')}${this.esc(label)}</span><span class="tiny-count">${count}</span></label>`;
-    const bound = (name, selected) => `<select name="${name}"><option value="">—</option>${bounds.map(date => `<option value="${date}" ${date === selected ? 'selected' : ''}>${this.esc(this.app.presenter.formatDate(date))}</option>`).join('')}</select>`;
-    return `<fieldset class="field full filter-options date-filter-options"><legend>${this.esc(this.t("Dates in the list"))}</legend>
-      <div class="filter-option-tools"><button type="button" class="button small" data-check-dates="all">${this.esc(this.t("Select all"))}</button><button type="button" class="button small subtle" data-check-dates="none">${this.esc(this.t("Deselect all"))}</button></div>
-      ${option(empty, this.t("Unassigned"), '#929bb2', choices.empty)}${dates.map(date => option(date, this.app.presenter.formatDate(date), TaskOrder.dateColor(date), choices.counts.get(date) || 0)).join('')}</fieldset>
-    <label class="field">${this.esc(this.t("From"))}${bound('min', min)}</label><label class="field">${this.esc(this.t("To"))}${bound('max', max)}</label>
-    <p class="full filter-note">${this.esc(this.t("Ticked dates and the range add up: a row is shown when it matches at least one of them."))}</p>`;
-  }
   #dateFilterFromForm(fields, choices) {
     const values = fields.getAll('values').map(String), min = String(fields.get('min') || ''), max = String(fields.get('max') || '');
     const dates = values.filter(value => value !== ColumnFilters.EMPTY_VALUE), withEmpty = values.includes(ColumnFilters.EMPTY_VALUE), filter = ColumnFilters.emptyFilter();
@@ -78,26 +64,14 @@ export class ColumnFilterPanel extends Component {
   }
   columnFilterDialog(id, kind) {
     const filter = structuredClone(this.state.columnFilters[kind][id] || ColumnFilters.emptyFilter()), spec = this.#filterSpec(id, kind), isDate = spec.type === 'date';
-    const range = ['number', 'effort'].includes(spec.type), options = spec.type === 'boolean' ? [{ value: 'true', name: this.t("Yes") }, { value: 'false', name: this.t('No') }] : ['select', 'multiselect'].includes(spec.type) ? spec.options : undefined;
     const choices = isDate && this.#dateFilterChoices(id, kind);
-    this.app.modal.openModal(`<form id="column-filter-form"><div class="modal-heading"><h2>${this.esc(this.t("Filter column") + ': ' + this.app.columns.columnName(id, kind))}</h2></div><div class="form-grid">
-    ${isDate ? this.#dateFilterFields(filter, choices) :
-        range ? `<label class="field">${this.esc(this.t("From"))}<input name="min" type="number" step="any" value="${this.esc(filter.min)}"></label><label class="field">${this.esc(this.t("To"))}<input name="max" type="number" step="any" value="${this.esc(filter.max)}"></label>` :
-        options ? `<fieldset class="field full filter-options"><legend>${this.esc(this.t("Allowed values"))}</legend>${options.map(option => `<label><input type="checkbox" name="values" value="${this.esc(option.value)}" ${filter.values.includes(String(option.value)) ? 'checked' : ''}> ${this.esc(option.name)}</label>`).join('')}</fieldset>` :
-          `<label class="field full">${this.esc(this.t("Contains"))}<input name="text" maxlength="200" value="${this.esc(filter.text)}"></label>`}
-    ${isDate ? '' : `<label class="field full">${this.esc(this.t("Empty cells"))}<select name="empty">${[['any', "All"], ['empty', "Empty only"], ['filled', "Non-empty only"]].map(([value, label]) => `<option value="${value}" ${value === filter.empty ? 'selected' : ''}>${this.esc(this.t(label))}</option>`).join('')}</select></label>`}
-    </div><div class="modal-actions"><button type="button" class="button" id="clear-one-filter">${this.esc(this.t("Remove filter"))}</button><span class="spacer"></span><button type="button" class="button" data-close>${this.esc(this.t("Cancel"))}</button><button class="button primary" type="submit">${this.esc(this.t("Apply"))}</button></div></form>`);
     const apply = value => { if (ColumnFilters.activeFilter(value)) this.state.columnFilters[kind][id] = value; else delete this.state.columnFilters[kind][id]; this.app.savedViews.clearActiveSavedView(); this.$('#modal').close(); this.app.shell.rerenderPreservingView(); };
-    this.$('#clear-one-filter').onclick = () => apply(ColumnFilters.emptyFilter());
-    document.querySelectorAll('#column-filter-form [data-check-dates]').forEach(button => button.onclick = () => {
-      document.querySelectorAll('#column-filter-form input[name="values"]').forEach(box => { box.checked = button.dataset.checkDates === 'all'; });
-    });
-    this.$('#column-filter-form').onsubmit = this.app.notifier.action(event => {
-      event.preventDefault();
-      const fields = new FormData(event.target), next = isDate ? this.#dateFilterFromForm(fields, choices) : { text: String(fields.get('text') || '').trim(), min: String(fields.get('min') || ''), max: String(fields.get('max') || ''), values: fields.getAll('values'), empty: fields.get('empty') };
+    const submit = fields => {
+      const next = isDate ? this.#dateFilterFromForm(fields, choices) : { text: String(fields.get('text') || '').trim(), min: String(fields.get('min') || ''), max: String(fields.get('max') || ''), values: fields.getAll('values'), empty: fields.get('empty') };
       if (next.min && next.max && (spec.type === 'date' ? next.min > next.max : Number(next.min) > Number(next.max))) throw new Error(this.t("The minimum exceeds the maximum."));
       if (!ColumnFilters.validFilters({ [id]: next }, [id], { [id]: spec.type })) throw new Error(this.t("Invalid column filter."));
       apply(next);
-    });
+    };
+    this.app.modal.openModal(createElement(ColumnFilterDialog, { name: this.app.columns.columnName(id, kind), filter, spec, choices, onClear: () => apply(ColumnFilters.emptyFilter()), onSubmit: submit }));
   }
 }
