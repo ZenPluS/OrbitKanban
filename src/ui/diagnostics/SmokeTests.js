@@ -2142,6 +2142,7 @@ export class SmokeTests extends Component {
         check(this.state.data.settings.iconPack === 'smoke/appearance:sketch' && IconLibrary.isLine('tasks'), 'Community icon selection survives save and offline reload');
         this.$('#appearance-reset').click();
         check(!IconLibrary.isLine('tasks') && IconLibrary.isLine('search'), 'Restore default icons previews the original families');
+        check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-appearance .settings-tab-dot').hidden, 'Restoring default icons flags the unsaved change without waiting for another event');
         this.$('#discard-settings').click();
         check(IconLibrary.isLine('tasks') && this.$('#appearance-icon').value === 'smoke/appearance:sketch', 'Discarding icon changes restores the saved selection');
         this.$('#appearance-reset').click();
@@ -2149,6 +2150,7 @@ export class SmokeTests extends Component {
         this.app.shell.render();
         this.$('[data-pack-remove="2"]').click();
         check(!this.$('#appearance-icon option[value="smoke/appearance:sketch"]') && document.querySelectorAll('[data-pack-refresh]').length === 3, 'Removing a repository also removes its packs from the selector');
+        check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-appearance .settings-tab-dot').hidden, 'Removing a repository flags the unsaved change without waiting for another event');
         this.$('#discard-settings').click();
         AppearancePacks.mergeThemes(this.state.settingsDraft, this.app.packs.catalog);
         const externalId = 'smoke/appearance:palettes:paper';

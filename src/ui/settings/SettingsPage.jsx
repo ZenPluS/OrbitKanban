@@ -12,6 +12,7 @@ import { ThemesPanel } from './ThemesPanel.jsx';
 import { ListColumnsPanel } from './ListColumnsPanel.jsx';
 import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
+import { AppearancePanel } from './AppearancePanel.jsx';
 
 export function SettingsPage() {
   const { settingsView } = useApp();
@@ -52,7 +53,7 @@ function SettingsContent() {
           <BrowserPanel />
           <LegacySection markup={sections.transfer} />
           <StoragePanel />
-          <LegacySection markup={sections.packs} />
+          <AppearancePanel />
           <LegacySection markup={sections.updates} />
           <div id="choice-settings-panels" />
         </div>
