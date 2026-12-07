@@ -20,17 +20,6 @@ export class ColumnFilterPanel extends Component {
   passesColumnFilters(record, kind, context) {
     return Object.entries(this.state.columnFilters[kind]).every(([id, filter]) => ColumnFilters.matchesFilter(this.columnValue(record, id, kind, context), filter, this.app.columns.columnDef(id, kind)?.type || ({ sequence: 'number', effort: 'effort', releaseDate: 'date', linked: 'number' }[id] || 'text')));
   }
-  filterHeader(id, kind) {
-    const active = ColumnFilters.activeFilter(this.state.columnFilters[kind][id]);
-    return `<button type="button" class="column-filter-button ${active ? 'active' : ''}" data-filter-column="${this.esc(id)}" aria-haspopup="dialog" aria-label="${this.esc(this.t("Filter column") + ': ' + this.app.columns.columnName(id, kind))}" title="${this.esc(this.t("Filter column"))}">${this.ico('filter')}</button>`;
-  }
-  columnFilterBar(kind) {
-    const ids = Object.keys(this.state.columnFilters[kind]);
-    return ids.length ? `<div class="column-filter-bar">${ids.map(id => {
-      const summary = this.filterSummary(id, kind, this.state.columnFilters[kind][id]), short = summary.length > 48 ? `${summary.slice(0, 47)}…` : summary;
-      return `<button class="button small" data-filter-column="${this.esc(id)}" title="${this.esc(`${this.app.columns.columnName(id, kind)}: ${summary}`)}">${this.esc(this.app.columns.columnName(id, kind))}${short ? `: <span class="filter-summary">${this.esc(short)}</span>` : ''}${this.ico('chevron-down')}</button>`;
-    }).join('')}<button class="button small subtle" data-clear-column-filters>${this.esc(this.t("Clear column filters"))}</button></div>` : '';
-  }
   // Readable text of one column filter, shared by the filter bar and the Excel summary.
   filterSummary(id, kind, filter) {
     const spec = this.#filterSpec(id, kind), empty = ColumnFilters.EMPTY_VALUE;
@@ -82,10 +71,10 @@ export class ColumnFilterPanel extends Component {
     if (!min && !max && choices.dates.length && choices.dates.every(date => dates.includes(date))) return withEmpty ? filter : { ...filter, empty: 'filled' };
     return { ...filter, min, max, values };
   }
-  wireColumnFilters(kind) {
-    document.querySelectorAll('#content [data-filter-column]').forEach(button => button.onclick = () => this.columnFilterDialog(button.dataset.filterColumn, kind));
-    const clear = this.$('#content [data-clear-column-filters]');
-    if (clear) clear.onclick = () => { this.state.columnFilters[kind] = {}; this.app.savedViews.clearActiveSavedView(); this.app.shell.rerenderPreservingView(); };
+  clearColumnFilters(kind) {
+    this.state.columnFilters[kind] = {};
+    this.app.savedViews.clearActiveSavedView();
+    this.app.shell.rerenderPreservingView();
   }
   columnFilterDialog(id, kind) {
     const filter = structuredClone(this.state.columnFilters[kind][id] || ColumnFilters.emptyFilter()), spec = this.#filterSpec(id, kind), isDate = spec.type === 'date';

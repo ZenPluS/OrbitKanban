@@ -39,7 +39,8 @@ export class LogoPainter extends Component {
     if (logo === this.#windowIconKey) return;
     this.#windowIconKey = logo;
     clearTimeout(this.#windowIconTimer);
-    this.#windowIconTimer = setTimeout(() => this.#sendWindowIcon(theme, logo), 250);
+    // Rasterizing blocks the page for a while: it waits for idle time so it never delays startup or pending replies.
+    this.#windowIconTimer = setTimeout(() => requestIdleCallback(() => this.#sendWindowIcon(theme, logo), { timeout: 2000 }), 250);
   }
   async #sendWindowIcon(theme, logo) {
     try {

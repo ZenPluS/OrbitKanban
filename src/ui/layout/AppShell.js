@@ -1,7 +1,6 @@
 // Renders the current view and the chrome, and adopts workspace snapshots and remote changes.
 import { Component } from '../core/Component.js';
 import { ArchiveValidator, ColumnFilters, ColumnLayout, ColumnSchema, Common, Typography } from '../shared.js';
-import { CONTENT_VIEWS } from './ContentViews.js';
 
 export class AppShell extends Component {
   constructor(app) {
@@ -22,9 +21,8 @@ export class AppShell extends Component {
     document.title = this.browserMode() ? `${organization.name} · ${Common.APP_NAME}` : Common.APP_NAME;
     this.app.logoPainter.paintLogo(theme, organization);
   }
-  // Page drawn in #content; views without a component are still written as markup by their controllers.
+  // Page drawn in #content by ContentHost.
   contentView = null;
-  #legacyContent = false;
   render() {
     this.app.pinnedColumns.disconnect();
     this.app.colorPicker.closeColorPicker();
@@ -35,9 +33,6 @@ export class AppShell extends Component {
     if (content.dataset.workspaceView !== nextView) content.scrollTop = 0;
     content.dataset.workspaceView = nextView;
     this.state.bootError = '';
-    const View = CONTENT_VIEWS[this.state.view];
-    if (View && this.#legacyContent) content.textContent = '';
-    this.#legacyContent = !View;
     this.contentView = this.state.view;
     // The draft exists before any redraw, including the one an icon pack change starts while the theme is applied.
     if (this.state.view === 4) this.app.settingsView.prepareSettings();
@@ -46,13 +41,9 @@ export class AppShell extends Component {
     if (this.state.view === 4) this.app.settingsView.prepareSections();
     this.app.view.update();
     if (this.state.view === 4) this.app.settingsView.wireSettings();
-    if (View) return;
-    if (this.state.view === 0) this.app.taskList.renderTasks();
-    if (this.state.view === 1) this.app.issues.renderIssues();
   }
-  // Shown instead of the views; React owns #content again, so markup left by a view is removed first.
+  // Shown instead of the views.
   showFatalError(message) {
-    if (this.#legacyContent) { this.$('#content').textContent = ''; this.#legacyContent = false; }
     this.contentView = null;
     this.state.bootError = message;
     this.app.view.update();
