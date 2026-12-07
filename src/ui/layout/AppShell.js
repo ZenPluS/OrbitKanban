@@ -47,7 +47,6 @@ export class AppShell extends Component {
     if (this.state.view === 1) this.app.issues.renderIssues();
     if (this.state.view === 4) this.app.settingsView.renderSettings();
     if (this.state.view === 5) this.app.guide.renderGuide();
-    if (this.state.view === 6) this.app.viewsPage.renderViews();
     if (this.state.view === 7) this.app.groupsPage.renderGroups();
     if (this.state.view === 8) this.app.todoPage.render();
   }

@@ -1,8 +1,10 @@
 // Views drawn by React, by page ID (NavigationSections.VIEW_IDS); the others are still written as markup by their controllers.
 import { MilestonesPage } from '../milestones/MilestonesPage.jsx';
 import { KanbanPage } from '../kanban/KanbanPage.jsx';
+import { ViewsCatalog } from '../tasks/ViewsCatalog.jsx';
 
 export const CONTENT_VIEWS = {
   2: MilestonesPage,
-  3: KanbanPage
+  3: KanbanPage,
+  6: ViewsCatalog
 };
