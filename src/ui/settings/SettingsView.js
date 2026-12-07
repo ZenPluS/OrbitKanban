@@ -17,12 +17,9 @@ export class SettingsView extends Component {
     this.state.settingsDirty = null;
     this.sections = null;
   }
-  // Written outside React rendering: the font samples draw their cards with ViewRoot.markup.
+  // Written outside React rendering: these panels may draw parts of them with ViewRoot.markup.
   prepareSections() {
-    this.sections = {
-      fonts: this.app.fontSettings.fontSizePanel(), taskLayout: this.app.taskLayout.taskLayoutPanel(),
-      customColumns: this.app.customColumns.customColumnsPanel(), transfer: this.app.transfer.transferPanel(), packs: this.app.packs.panel()
-    };
+    this.sections = { taskLayout: this.app.taskLayout.taskLayoutPanel(), customColumns: this.app.customColumns.customColumnsPanel() };
     this.generation++;
   }
   // Runs after the page is drawn: the controllers fill and wire the parts they still draw as markup.

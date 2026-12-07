@@ -863,7 +863,7 @@ export class SmokeTests extends Component {
         this.$('#csv-file-tasks').dispatchEvent(new Event('change'));
         await waitFor(() => this.$('#modal').open && Boolean(this.$('#csv-import-form')));
         check(this.$('#csv-import').disabled && this.$('[data-csv-column="1"]').value === taskFields.number.id, 'CSV file selection suggests custom columns and requires code mapping');
-        this.$('[data-csv-column="0"]').value = 'code'; this.$('[data-csv-column="0"]').dispatchEvent(new Event('change'));
+        changeTo(this.$('[data-csv-column="0"]'), 'code');
         check(!this.$('#csv-import').disabled && this.$('#csv-preview').textContent.includes('CSV-CUSTOM') && this.$('#csv-import').getBoundingClientRect().bottom <= this.$('#modal').getBoundingClientRect().bottom, 'Manual mapping updates the preview and enables import with a visible button');
         this.$('#csv-profile-name').value = 'CSV custom smoke';
         const saveProfileKey = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
@@ -873,43 +873,46 @@ export class SmokeTests extends Component {
         check(saveProfileKey.defaultPrevented && this.state.data.tasks.length === baseline.tasks.length && csvProfileId && (await this.workspaceApi.load()).data.settings.csvImportProfiles.some(profile => profile.id === csvProfileId && profile.columns[1].target === taskFields.number.id), 'Enter in the profile name saves its mapping without accidentally importing task rows');
         this.$('#modal').close();
         await this.app.csvImport.csvImportDialog(new File([`${taskFields.url.name};Ticket;${taskFields.date.name};${taskFields.number.name}\nhttps://example.com/csv;CSV-CUSTOM;2031-01-02;42`], 'reordered.csv'), 'tasks');
-        this.$('#csv-profile').value = csvProfileId; await this.$('#csv-profile').onchange();
+        changeTo(this.$('#csv-profile'), csvProfileId);
         check(this.$('[data-csv-column="1"]').value === 'code' && this.$('[data-csv-column="3"]').value === taskFields.number.id && !this.$('#csv-import').disabled && this.$('#csv-profile-review-wrap').hidden, 'Recalling a CSV profile matches reordered headers and rebuilds the typed preview');
         this.$('#modal').close();
         const changedCsv = new File([`Ticket;${taskFields.number.name};${taskFields.date.name};${taskFields.url.name};Extra\nCSV-CUSTOM;42;2031-01-02;https://example.com/csv;ignored`], 'changed.csv');
         await this.app.csvImport.csvImportDialog(changedCsv, 'tasks');
-        this.$('#csv-profile').value = csvProfileId; await this.$('#csv-profile').onchange();
+        changeTo(this.$('#csv-profile'), csvProfileId);
         check(!this.$('#csv-profile-review-wrap').hidden && this.$('#csv-import').disabled && this.$('[data-csv-column="4"]').value === '', 'A changed CSV header set requires explicit mapping review rather than silently dropping new columns');
-        this.$('#csv-profile-review').checked = true; this.$('#csv-profile-review').dispatchEvent(new Event('change'));
+        setChecked(this.$('#csv-profile-review'), true);
         check(!this.$('#csv-import').disabled, 'Acknowledged mapping changes enable import only when row validation also succeeds');
         this.$('#csv-profile-name').value = 'CSV custom updated';
-        await this.$('#csv-profile-update').onclick();
+        this.$('#csv-profile-update').click();
+        await waitFor(() => !this.state.saving && !this.$('#csv-profile-save').disabled && this.state.data.settings.csvImportProfiles.find(profile => profile.id === csvProfileId)?.name === 'CSV custom updated');
         check(this.state.data.settings.csvImportProfiles.filter(profile => profile.id === csvProfileId).length === 1 && this.state.data.settings.csvImportProfiles.find(profile => profile.id === csvProfileId).columns.length === 5, 'Updating a CSV profile replaces it under the same ID with the current mapping');
         const profileCount = this.state.data.settings.csvImportProfiles.length;
-        await this.$('#csv-profile-save').onclick();
+        this.$('#csv-profile-save').click();
+        await waitFor(() => this.$('#toast').classList.contains('error') && !this.$('#csv-profile-save').disabled);
         check(this.$('#toast').classList.contains('error') && this.state.data.settings.csvImportProfiles.length === profileCount, 'Duplicate profile names are reported without overwriting the saved profile');
         this.$('#modal').close();
         await this.app.csvImport.csvImportDialog(new File(['HEADERLESS;44'], 'headerless.csv'), 'tasks');
-        this.$('#csv-header').checked = false; this.$('#csv-header').dispatchEvent(new Event('change'));
+        setChecked(this.$('#csv-header'), false);
         this.$('#csv-encoding').value = 'windows-1252'; this.$('#csv-separator').value = ';';
-        this.$('#csv-encoding').dispatchEvent(new Event('change'));
+        this.$('#csv-encoding').dispatchEvent(new Event('change', { bubbles: true }));
         for (const [index, target] of ['code', taskFields.number.id].entries()) {
-          this.$(`[data-csv-column="${index}"]`).value = target;
-          this.$(`[data-csv-column="${index}"]`).dispatchEvent(new Event('change'));
+          changeTo(this.$(`[data-csv-column="${index}"]`), target);
         }
-        this.$('#csv-profile-name').value = 'Headerless smoke'; await this.$('#csv-profile-save').onclick();
+        this.$('#csv-profile-name').value = 'Headerless smoke'; this.$('#csv-profile-save').click();
+        await waitFor(() => !this.state.saving && !this.$('#csv-profile-save').disabled && this.$('#csv-profile').value);
         const headerlessId = this.$('#csv-profile').value;
         this.$('#modal').close();
         await this.app.csvImport.csvImportDialog(new File(['HEADERLESS-NEW;45'], 'headerless-next.csv'), 'tasks');
-        this.$('#csv-profile').value = headerlessId; await this.$('#csv-profile').onchange();
+        changeTo(this.$('#csv-profile'), headerlessId);
         check(!this.$('#csv-header').checked && this.$('#csv-encoding').value === 'windows-1252' && this.$('#csv-separator').value === ';' && this.$('[data-csv-column="1"]').value === taskFields.number.id && !this.$('#csv-import').disabled && !JSON.stringify(this.state.data.settings.csvImportProfiles).includes('HEADERLESS-NEW'), 'Headerless profiles restore positional mapping and options without storing CSV row contents');
-        await this.$('#csv-profile-delete').onclick();
-        check(this.state.data.settings.csvImportProfiles.some(profile => profile.id === headerlessId), 'Deleting a CSV profile first asks for explicit confirmation');
-        await this.$('#csv-profile-delete').onclick();
+        this.$('#csv-profile-delete').click();
+        check(this.state.data.settings.csvImportProfiles.some(profile => profile.id === headerlessId) && this.$('#csv-profile-delete').textContent === this.t("Confirm deletion"), 'Deleting a CSV profile first asks for explicit confirmation');
+        this.$('#csv-profile-delete').click();
+        await waitFor(() => !this.state.saving && !this.$('#csv-profile-save').disabled && !this.state.data.settings.csvImportProfiles.some(profile => profile.id === headerlessId));
         check(!(await this.workspaceApi.load()).data.settings.csvImportProfiles.some(profile => profile.id === headerlessId) && this.$('#modal').open, 'Confirmed profile deletion persists without closing the CSV import dialog');
         this.$('#modal').close();
         await this.app.csvImport.csvImportDialog(changedCsv, 'tasks');
-        this.$('#csv-profile').value = csvProfileId; await this.$('#csv-profile').onchange();
+        changeTo(this.$('#csv-profile'), csvProfileId);
         this.$('#csv-import-form').requestSubmit();
         await waitFor(() => !this.state.saving && !this.$('#modal').open && this.state.data.tasks.length === baseline.tasks.length + 1);
         check(this.state.data.tasks.find(task => task.code === 'CSV-CUSTOM').customFields[taskFields.number.id] === 42, "CSV import adds typed values without overwriting tasks");
@@ -2149,6 +2152,7 @@ export class SmokeTests extends Component {
         check(this.state.data.settings.iconPack === 'smoke/appearance:sketch' && IconLibrary.isLine('tasks'), 'Community icon selection survives save and offline reload');
         this.$('#appearance-reset').click();
         check(!IconLibrary.isLine('tasks') && IconLibrary.isLine('search'), 'Restore default icons previews the original families');
+        check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-appearance .settings-tab-dot').hidden, 'Restoring default icons flags the unsaved change without waiting for another event');
         this.$('#discard-settings').click();
         check(IconLibrary.isLine('tasks') && this.$('#appearance-icon').value === 'smoke/appearance:sketch', 'Discarding icon changes restores the saved selection');
         this.$('#appearance-reset').click();
@@ -2156,6 +2160,7 @@ export class SmokeTests extends Component {
         this.app.shell.render();
         this.$('[data-pack-remove="2"]').click();
         check(!this.$('#appearance-icon option[value="smoke/appearance:sketch"]') && document.querySelectorAll('[data-pack-refresh]').length === 3, 'Removing a repository also removes its packs from the selector');
+        check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-appearance .settings-tab-dot').hidden, 'Removing a repository flags the unsaved change without waiting for another event');
         this.$('#discard-settings').click();
         AppearancePacks.mergeThemes(this.state.settingsDraft, this.app.packs.catalog);
         const externalId = 'smoke/appearance:palettes:paper';
@@ -2317,6 +2322,12 @@ export class SmokeTests extends Component {
       this.app.settingsView.addTheme();
       check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-themes .settings-tab-dot').hidden, "Creating a theme flags the unsaved change without waiting for another event");
       this.$('#discard-settings').click();
+      for (const [action, change] of [['Choosing a theme', () => document.querySelector(`[data-theme="${previewTheme.id}"]`).click()], ['Editing a theme color', () => pickColor(this.$('[data-theme-color="accent"]'), '#12ab34')]]) {
+        this.app.settings.refreshSettingsState();
+        change();
+        check(!this.$('#unsaved-banner').hidden &&         !this.$('#settings-tab-themes .settings-tab-dot').hidden, `${action} flags the unsaved change without waiting for another event`);
+        this.$('#discard-settings').click();
+      }
       this.app.settings.showSettingsTab('highlights');
       const savedHighlights = structuredClone(this.state.data.settings.highlights), removedHighlight = savedHighlights.find(h => h.id === smokeTask().highlightId);
       check(visibleSettingsPanels().join() === 'highlights' && document.querySelectorAll('#highlights-list .option-row').length === savedHighlights.length && document.querySelectorAll('#highlights-list .option-usage').length === savedHighlights.length && !this.$('#highlights-list .star'), "Highlighters tab uses the organization colors");
@@ -2384,6 +2395,9 @@ export class SmokeTests extends Component {
       check(Typography.FONT_SIZE_PARTS.every(({ id }) => this.state.settingsDraft.fontSizes[id] === 85 && rootSize(id) === '0.85') && this.$('[data-font-preset="85"]').getAttribute('aria-pressed') === 'true' && Math.abs(fontPx(this.$('.sidebar .nav-button')) - navSize * 0.85) < 0.05 && Math.abs(fontPx(this.$('.topbar')) - topbarSize * 0.85) < 0.05, 'Compact preset applies to the entire interface');
       this.$('#discard-settings').click();
       check(Typography.FONT_SIZE_PARTS.every(({ id }) => rootSize(id) === '1' && this.$(`#font-size-${id}`).value === '100') && this.$('#unsaved-banner').hidden && fontPx(this.$('.font-sample[data-part="tables"] .code-link')) === tableSampleSize && fontPx(this.$('.topbar')) === topbarSize, "Discard changes restores the saved text sizes");
+      this.$('[data-font-preset="115"]').click();
+      check(!this.$('#unsaved-banner').hidden && this.$('[data-font-preset="115"]').getAttribute('aria-pressed') === 'true' && this.$('#font-size-tables-value').textContent === '115%' && this.$('[data-font-card="tables"]').classList.contains('changed') && !this.$('[data-font-reset="tables"]').disabled, 'A text size preset flags the unsaved change and updates the sliders without waiting for another event');
+      this.$('#discard-settings').click();
       await setFontSize('kanban', 120);
       document.querySelector('[data-view="3"]').click();
       const kanbanTitleSize = fontPx(this.$('.kanban-column .card-title'));
@@ -2426,8 +2440,7 @@ export class SmokeTests extends Component {
       this.state.settingsDraft.statuses.reverse();
       this.app.settings.showSettingsTab('themes');
       this.$('#add-theme').click();
-      this.$('#theme-name').value = 'Test theme';
-      this.$('#theme-name').dispatchEvent(new Event('input'));
+      typeInto(this.$('#theme-name'), 'Test theme');
       pickColor(document.querySelector('[data-theme-color="accent"]'), '#ff8844');
       check([...document.querySelectorAll('.theme-swatches')].every(swatches => swatches.children.length === 4), "Theme previews show all four colors");
       check(document.querySelector(`.theme-choice.chosen [aria-label="${this.t("Accent")}: #ff8844"]`), 'Preview updates immediately from the color picker');
@@ -2444,7 +2457,7 @@ export class SmokeTests extends Component {
         const transfer = new DataTransfer();
         transfer.items.add(new File([blob], name, { type: 'image/png' }));
         this.$('#theme-image-file').files = transfer.files;
-        this.$('#theme-image-file').dispatchEvent(new Event('change'));
+        this.$('#theme-image-file').dispatchEvent(new Event('change', { bubbles: true }));
         await waitFor(() => !this.$('#theme-image-canvas').hidden && !this.$('#theme-image-file').disabled);
       };
       const lowContrastColors = ['#1c1c22', '#26262e', '#4a4a55', '#3a2f6a'];
@@ -2465,7 +2478,7 @@ export class SmokeTests extends Component {
       const bounds = canvas.getBoundingClientRect();
       for (const [key] of this.app.themes.themeFields) {
         this.$('#theme-image-target').value = key;
-        canvas.dispatchEvent(new MouseEvent('click', { clientX: bounds.left + bounds.width * (key === 'text' ? 0.625 : 0.125), clientY: bounds.top + bounds.height / 2 }));
+        canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: bounds.left + bounds.width * (key === 'text' ? 0.625 : 0.125), clientY: bounds.top + bounds.height / 2 }));
         const expected = key === 'text' ? '#f0f4fc' : '#101820';
         check(document.querySelector(`[data-theme-color="${key}"]`).value === expected, `Image picker assigns the exact color to ${key}`);
         check(document.querySelector(`.theme-choice.chosen [aria-label="${this.t(this.app.themes.themeFields.find(([field]) => field === key)[1])}: ${expected}"]`), `Preview is synchronized after picking ${key}`);
@@ -2477,7 +2490,7 @@ export class SmokeTests extends Component {
       try { await this.app.themes.loadThemeImage(new File([new Uint8Array(15 * 1024 * 1024 + 1)], 'large.png', { type: 'image/png' }), canvas); } catch { oversizedImageRejected = true; }
       check(oversizedImageRejected, 'Image size limit is enforced');
       document.querySelector('[data-theme-color="accent"]').value = '#ff8844';
-      document.querySelector('[data-theme-color="accent"]').dispatchEvent(new Event('input'));
+      document.querySelector('[data-theme-color="accent"]').dispatchEvent(new Event('input', { bubbles: true }));
       check(accent() === '#ff8844' && !this.$('#unsaved-banner').hidden, 'Custom theme is previewed before saving');
       this.$('#save-settings-inline').click();
       const organizationName = () => this.state.organizations.find(o => o.id === this.state.activeOrganizationId).name;
@@ -2807,7 +2820,7 @@ export class SmokeTests extends Component {
         const transfer = new DataTransfer();
         transfer.items.add(new File([typeof content === 'string' ? content : JSON.stringify(content)], name, { type: 'application/json' }));
         this.$('#organization-file').files = transfer.files;
-        this.$('#organization-file').dispatchEvent(new Event('change'));
+        this.$('#organization-file').dispatchEvent(new Event('change', { bubbles: true }));
       };
       const importDialogOpen = () => this.$('#modal').open && Boolean(this.$('#organization-import-form'));
       if (this.state.activeOrganizationId !== firstOrganizationId) await this.app.organizationManager.organizationAction('switch', { id: firstOrganizationId });

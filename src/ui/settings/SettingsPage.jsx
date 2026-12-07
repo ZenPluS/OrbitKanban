@@ -14,6 +14,9 @@ import { ListColumnsPanel } from './ListColumnsPanel.jsx';
 import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
 import { UpdatesPanel } from './UpdatesPanel.jsx';
+import { AppearancePanel } from './AppearancePanel.jsx';
+import { FontSizePanel } from './FontSizePanel.jsx';
+import { OrganizationTransferPanel } from '../transfer/OrganizationTransferPanel.jsx';
 
 export function SettingsPage() {
   const { settingsView } = useApp();
@@ -47,15 +50,16 @@ function SettingsContent() {
           <NavigationPanel />
           <LanguagesPanel />
           <ThemesPanel />
-          <LegacySection markup={sections.fonts} />
+          <FontSizePanel />
           <LegacySection markup={sections.taskLayout} />
           <ListColumnsPanel />
           <LegacySection markup={sections.customColumns} />
           <BrowserPanel />
-          <LegacySection markup={sections.transfer} />
+          <OrganizationTransferPanel />
           <StoragePanel />
-          <LegacySection markup={sections.packs} />
+          <AppearancePanel />
           <UpdatesPanel />
+
           <div id="choice-settings-panels" />
         </div>
       </div>
