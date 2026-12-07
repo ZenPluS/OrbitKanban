@@ -40,61 +40,57 @@ export class TaskForm extends Component {
   }
   taskLayoutTemplate = columns => columns.map(column => `minmax(0, ${column.width}fr)`).join(' ');
   #richTaskFields = settings => new Set(TaskLayout.taskEditorFields(settings).filter(field => field.type === 'richtext').map(field => field.id));
-  // Shared by the task editor and the form designer preview, so the designer is what you get.
-  buildTaskLayoutColumns(layout, settings, elementFor, { keepEmpty = false, decorate } = {}) {
+  // Columns, sections and placed fields of a layout, keeping only the fields the form has: shared by the task editor and the form designer preview, so the designer is what you get.
+  planTaskLayout(layout, settings, has, { keepEmpty = false } = {}) {
     const rich = this.#richTaskFields(settings), shown = [];
-    for (const [columnIndex, column] of layout.columns.entries()) {
+    for (const [index, column] of layout.columns.entries()) {
+      const sections = [];
+      for (const section of column.sections) {
+        const fields = section.fields.filter(field => has(field.id));
+        if (!fields.length && !keepEmpty) continue;
+        const titleId = section.showName && section.name.trim() ? `task-section-${section.id}-${this.uid().slice(0, 8)}` : '';
+        const { placed, rows } = this.#placeSectionFields(fields, section.columns, id => rich.has(id));
+        sections.push({ section, titleId, rows, fields: placed.map(field => ({ ...field, rich: rich.has(field.id) })) });
+      }
+      if (sections.length || keepEmpty) shown.push({ index, width: column.width, sections });
+    }
+    return shown;
+  }
+  buildTaskLayoutColumns(layout, settings, elementFor, { keepEmpty = false, decorate } = {}) {
+    return this.planTaskLayout(layout, settings, id => elementFor(id), { keepEmpty }).map(column => {
       const columnElement = document.createElement('div');
       columnElement.className = 'task-form-column';
-      columnElement.dataset.layoutColumn = String(columnIndex);
-      for (const section of column.sections) {
-        const fields = section.fields.filter(field => elementFor(field.id));
-        if (!fields.length && !keepEmpty) continue;
-        const titled = section.showName && section.name.trim();
-        const sectionElement = document.createElement(titled ? 'section' : 'div');
+      columnElement.dataset.layoutColumn = String(column.index);
+      for (const { section, titleId, rows, fields } of column.sections) {
+        const sectionElement = document.createElement(titleId ? 'section' : 'div');
         sectionElement.className = 'task-form-section';
         sectionElement.dataset.section = section.id;
-        if (titled) {
+        if (titleId) {
           const title = document.createElement('h3');
           title.className = 'task-form-section-title';
-          title.id = `task-section-${section.id}-${this.uid().slice(0, 8)}`;
+          title.id = titleId;
           title.textContent = section.name;
           sectionElement.setAttribute('aria-labelledby', title.id);
           sectionElement.append(title);
         }
-        const grid = document.createElement('div'), { placed, rows } = this.#placeSectionFields(fields, section.columns, id => rich.has(id));
+        const grid = document.createElement('div');
         grid.className = 'task-form-grid';
         grid.style.gridTemplateColumns = `repeat(${section.columns}, minmax(0, 1fr))`;
         grid.style.gridTemplateRows = rows;
-        for (const field of placed) {
+        for (const field of fields) {
           const element = elementFor(field.id);
           element.style.gridColumn = `${field.column} / span ${field.span}`;
           element.style.gridRow = String(field.row);
-          element.classList.toggle('is-rich-field', rich.has(field.id));
+          element.classList.toggle('is-rich-field', field.rich);
           grid.append(element);
         }
-        sectionElement.classList.toggle('has-rich', placed.some(field => rich.has(field.id)));
+        sectionElement.classList.toggle('has-rich', fields.some(field => field.rich));
         sectionElement.append(grid);
-        decorate?.(sectionElement, section, columnIndex);
+        decorate?.(sectionElement, section, column.index);
         columnElement.append(sectionElement);
       }
-      if (columnElement.children.length || keepEmpty) shown.push({ width: column.width, element: columnElement });
-    }
-    return shown;
-  }
-  applyTaskEditorLayout(form) {
-    const layout = TaskLayout.normalizeTaskEditorLayout(this.state.data.settings), body = form.querySelector('.task-edit-layout'), pool = form.querySelector('.task-edit-pool');
-    this.tagFormFields(form, 'tasks');
-    const elements = new Map([...pool.querySelectorAll('[data-form-field]')].map(element => [element.dataset.formField, element]));
-    const columns = this.buildTaskLayoutColumns(layout, this.state.data.settings, id => elements.get(id));
-    body.append(...columns.map(column => column.element));
-    body.style.gridTemplateColumns = this.taskLayoutTemplate(columns);
-    // Fields kept off the form stay in the hidden pool, so their values are saved unchanged.
-    pool.hidden = true;
-    form.style.setProperty('--task-form-width', `${layout.width}px`);
-    if (layout.height) form.style.setProperty('--task-form-height', `${layout.height}px`);
-    form.classList.toggle('fixed-height', layout.height > 0);
-    if (!columns.length) body.insertAdjacentHTML('afterbegin', `<p class="muted task-form-empty">${this.esc(this.t("No fields are on this form. Add them with the form designer in Settings › Task editor layout."))}</p>`);
+      return { width: column.width, element: columnElement };
+    });
   }
   #REQUIRED_CONTROLS = 'input:not([type="hidden"]):not([type="checkbox"]), select, [contenteditable="true"], [data-choice-field]';
   markRequiredFields(form, kind) {
@@ -123,8 +119,8 @@ export class TaskForm extends Component {
     container.querySelectorAll('[aria-invalid]').forEach(control => { control.removeAttribute('aria-invalid'); control.removeAttribute('aria-describedby'); });
   }
   // Mandatory fields are checked only where they appear on the form, like business-required fields in a model-driven form.
-  checkRequiredFields(form, kind, emptyWhen = {}) {
-    const entries = new FormData(form), schema = ColumnSchema.schemaOf(this.state.data.settings, kind), missing = [];
+  missingRequiredFields(form, kind, emptyWhen = {}) {
+    const entries = new FormData(form), schema = ColumnSchema.schemaOf(this.state.data.settings, kind);
     const isEmpty = (id, container) => {
       if (emptyWhen[id]) return emptyWhen[id]();
       const rich = container.querySelector('.editable');
@@ -132,10 +128,23 @@ export class TaskForm extends Component {
       if (['multiselect', 'parent'].includes(schema.find(field => field.id === id)?.type)) return !entries.getAll(id).length;
       return [...container.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]), select')].every(control => !control.value.trim());
     };
-    for (const container of form.querySelectorAll('[data-required="true"]')) {
-      this.#clearRequiredError(container);
-      if (!isEmpty(container.dataset.formField, container)) continue;
-      missing.push(container);
+    return [...form.querySelectorAll('[data-required="true"]')].filter(container => isEmpty(container.dataset.formField, container));
+  }
+  // Brings the first missing field into view and fails with the names of all the missing fields.
+  reportMissingFields(missing, kind) {
+    const schema = ColumnSchema.schemaOf(this.state.data.settings, kind);
+    const names = missing.map(container => {
+      const field = schema.find(item => item.id === container.dataset.formField);
+      return field.builtin ? this.t(field.name) : field.name;
+    });
+    missing[0].scrollIntoView({ block: 'nearest' });
+    missing[0].querySelector(this.#REQUIRED_CONTROLS)?.focus();
+    throw new Error(this.app.transfer.fillText("Fill in the required fields: {0}.", names.join(', ')));
+  }
+  checkRequiredFields(form, kind, emptyWhen = {}) {
+    form.querySelectorAll('[data-required="true"]').forEach(container => this.#clearRequiredError(container));
+    const missing = this.missingRequiredFields(form, kind, emptyWhen);
+    for (const container of missing) {
       const error = document.createElement('small');
       error.className = 'field-error';
       error.id = `required-error-${this.uid()}`;
@@ -147,13 +156,6 @@ export class TaskForm extends Component {
         control.setAttribute('aria-describedby', error.id);
       });
     }
-    if (!missing.length) return;
-    const names = missing.map(container => {
-      const field = schema.find(item => item.id === container.dataset.formField);
-      return field.builtin ? this.t(field.name) : field.name;
-    });
-    missing[0].scrollIntoView({ block: 'nearest' });
-    missing[0].querySelector(this.#REQUIRED_CONTROLS)?.focus();
-    throw new Error(this.app.transfer.fillText("Fill in the required fields: {0}.", names.join(', ')));
+    if (missing.length) this.reportMissingFields(missing, kind);
   }
 }
