@@ -21,7 +21,7 @@ export class SettingsView extends Component {
   prepareSections() {
     this.sections = {
       navigation: this.app.navigationSettings.navigationPanel(), fonts: this.app.fontSettings.fontSizePanel(), taskLayout: this.app.taskLayout.taskLayoutPanel(),
-      customColumns: this.app.customColumns.customColumnsPanel(), transfer: this.app.transfer.transferPanel(), packs: this.app.packs.panel(), updates: this.app.updates.updatesPanel()
+      transfer: this.app.transfer.transferPanel(), packs: this.app.packs.panel(), updates: this.app.updates.updatesPanel()
     };
     this.generation++;
   }

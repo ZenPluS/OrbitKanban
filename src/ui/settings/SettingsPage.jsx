@@ -10,6 +10,7 @@ import { IdentityPanel } from './IdentityPanel.jsx';
 import { LanguagesPanel } from './LanguagesPanel.jsx';
 import { ThemesPanel } from './ThemesPanel.jsx';
 import { ListColumnsPanel } from './ListColumnsPanel.jsx';
+import { ColumnManagementPanel } from './ColumnManagementPanel.jsx';
 import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
 
@@ -48,7 +49,7 @@ function SettingsContent() {
           <LegacySection markup={sections.fonts} />
           <LegacySection markup={sections.taskLayout} />
           <ListColumnsPanel />
-          <LegacySection markup={sections.customColumns} />
+          <ColumnManagementPanel />
           <BrowserPanel />
           <LegacySection markup={sections.transfer} />
           <StoragePanel />
