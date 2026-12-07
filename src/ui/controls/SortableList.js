@@ -100,11 +100,17 @@ export class SortableList extends Component {
         const to = moved ? rowsOf().indexOf(row) : from;
         stop(false);
         if (!moved) return;
+        // React redraws the list in the new order and expects every row where it drew it.
+        if (self.app.view.owns(container)) restore();
         // The release would otherwise click whatever ended up under the pointer, e.g. a checkbox label.
         const swallow = click => { click.preventDefault(); click.stopImmediatePropagation(); };
         window.addEventListener('click', swallow, { capture: true, once: true });
         setTimeout(() => window.removeEventListener('click', swallow, true));
         place(from, to);
+      }
+      function restore() {
+        const others = rowsOf().filter(item => item !== row);
+        if (others[from]) others[from].before(row); else others.at(-1)?.after(row);
       }
       function onKey(key) {
         if (key.key !== 'Escape') return;
@@ -120,8 +126,7 @@ export class SortableList extends Component {
         row.style.transform = '';
         document.body.classList.remove('is-sorting');
         if (cancel && dragging && row.isConnected) {
-          const others = rowsOf().filter(item => item !== row);
-          if (others[from]) others[from].before(row); else others.at(-1)?.after(row);
+          restore();
           self.announceOrder(container, self.t("Move cancelled"));
         }
         dragging = false;
