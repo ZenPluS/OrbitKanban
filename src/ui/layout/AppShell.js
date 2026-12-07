@@ -43,7 +43,6 @@ export class AppShell extends Component {
     this.#prepareChrome();
     this.app.view.update();
     if (View) return;
-    if (this.state.view === 1) this.app.issues.renderIssues();
     if (this.state.view === 4) this.app.settingsView.renderSettings();
     if (this.state.view === 5) this.app.guide.renderGuide();
     if (this.state.view === 6) this.app.viewsPage.renderViews();

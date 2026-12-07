@@ -1,6 +1,6 @@
 // Custom column cells: references between tasks, platform links, websites and choices.
 import { Component } from '../core/Component.js';
-import { ColumnCleanup, ColumnSchema, PlatformLinks, TaskOrder } from '../shared.js';
+import { ColumnCleanup, ColumnSchema, PlatformLinks } from '../shared.js';
 
 export class CustomCells extends Component {
   // Reference columns: the parent column stores predecessor ids, the paired child column lists the tasks that point back.
@@ -30,10 +30,6 @@ export class CustomCells extends Component {
     }).join('');
   }
   customValue = (record, field) => ColumnSchema.REFERENCE_TYPES.includes(field.type) ? this.referenceIds(record, field) : record.customFields?.[field.id];
-  #platformAnchor(field, value) {
-    const url = PlatformLinks.platformLink(field, value), text = /^https?:\/\//i.test(value) ? value.replace(/^https?:\/\//i, '') : value;
-    return url ? `<a class="portal-link" href="${this.esc(url)}" data-open-url title="${this.esc(this.t("Open in the default browser") + ': ' + url)}">${this.esc(text)}${this.ico('external')}</a>` : this.esc(value);
-  }
   customText(value, field) {
     if (value === undefined || value === null || value === '') return '';
     if (ColumnSchema.REFERENCE_TYPES.includes(field.type)) return this.referenceTasks(value).map(this.referenceName).join(', ');
@@ -108,16 +104,6 @@ export class CustomCells extends Component {
         (row.customFields ||= {})[fieldId] = [...new Set([...(row.customFields[fieldId] || []).filter(id => !removed.includes(id)), ...added])];
       });
     } });
-  }
-  customCell(record, field, kind = 'tasks') {
-    const value = this.customValue(record, field), text = this.customText(value, field);
-    if (field.type === 'multiselect') return `<td class="tags-cell custom-cell">${this.choiceButton(record, field, kind)}</td>`;
-    if (field.type === 'select') { const option = ColumnSchema.choices(field).find(option => option.id === value); return `<td class="custom-cell">${option ? this.app.presenter.pill(option.name, option.color, 'tag-pill') : '—'}</td>`; }
-    if (ColumnSchema.REFERENCE_TYPES.includes(field.type)) return `<td class="custom-cell reference-cell" title="${this.esc(text)}">${value.length ? `<span class="reference-chips">${this.referenceChips(this.referenceTasks(value))}</span>` : '—'}</td>`;
-    const html = field.type === 'url' && value ? `<a class="portal-link" href="${this.esc(value)}" data-open-url title="${this.esc(this.t("Open in the default browser") + ': ' + value)}">${this.esc(value.replace(/^https?:\/\//i, ''))}${this.ico('external')}</a>` :
-      field.type === 'platform' && value ? this.#platformAnchor(field, value) :
-      field.type === 'date' && value ? `<span class="date-pill" style="--date:${TaskOrder.dateColor(value)}">${this.esc(text)}</span>` : this.esc(text || '—');
-    return `<td class="custom-cell" title="${this.esc(text)}"><span>${html}</span></td>`;
   }
   install() {
     document.addEventListener('click', event => {
