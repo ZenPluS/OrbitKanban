@@ -18,6 +18,7 @@
     "check": "node tools/check.js",
     "presmoke": "npm run icon && npm run ui",
     "smoke": "node tools/smoke.js",
+    "smoke:dev": "npm run icon && node tools/build-ui.js --development && node tools/smoke.js",
     "splash": "electron tools/make-splash.js",
     "predist": "npm run splash && npm run ui",
     "dist": "node tools/build.js"

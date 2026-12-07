@@ -13,6 +13,11 @@ export class SmokeTests extends Component {
       const enterColor = color => { this.$('#color-hex').value = color; this.$('#color-hex').dispatchEvent(new Event('input', { bubbles: true })); };
       const pickColor = (button, color) => { button.click(); enterColor(color); this.$('#color-picker').requestSubmit(); };
       const doubleClick = element => element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, button: 0 }));
+      // Input as a user produces it: the value bypasses React's value tracker and the events bubble, so React and native listeners both receive them.
+      const writeValue = (element, value) => Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value').set.call(element, value);
+      const typeInto = (element, value) => { writeValue(element, value); element.dispatchEvent(new Event('input', { bubbles: true })); };
+      const changeTo = (element, value) => { typeInto(element, value); element.dispatchEvent(new Event('change', { bubbles: true })); };
+      const setChecked = (element, checked) => { if (element.checked !== checked) element.click(); };
       const tick = () => new Promise(resolve => setTimeout(resolve));
       const invalidAttachment = () => {
         const files = new DataTransfer();
