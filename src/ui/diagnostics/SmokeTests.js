@@ -1791,9 +1791,12 @@ export class SmokeTests extends Component {
         smokeRow().style.getPropertyValue('--mark-background').includes(paint.color) &&
         getComputedStyle(smokeRow()).backgroundImage.includes('linear-gradient('), 'Painting a second highlight displays both colors in row-local bands');
       const autoStatus = { highlight: true, color: '#123456' };
+      this.state.view = 2; this.app.shell.render();
+      const cardMarks = this.$(`.milestone-cards [data-card="${CSS.escape(smokeTask().id)}"]`)?.closest('.task-card').querySelectorAll('.mark-chip').length;
+      this.state.view = 0; this.app.shell.render();
       check(this.app.presenter.highlightStyle(this.app.presenter.taskHighlights(smokeTask()), autoStatus).includes('linear-gradient(180deg') &&
         this.app.presenter.highlightStyle(this.app.presenter.taskHighlights(smokeTask()), autoStatus).includes(autoStatus.color) &&
-        new DOMParser().parseFromString(this.app.milestones.miniTask(smokeTask()), 'text/html').querySelectorAll('.mark-chip').length === 2,
+        cardMarks === 2,
       'Automatic status color combines with manual colors and cards display both labels');
       smokeRow().querySelector('[data-select-task]').click();
       check(getComputedStyle(smokeRow()).backgroundImage.includes('linear-gradient(') &&

@@ -1,8 +1,6 @@
 // Milestone timeline: the next release brought into view and the day change that moves it.
-import { createElement } from 'react';
 import { Component } from '../core/Component.js';
 import { Common } from '../shared.js';
-import { TaskCard } from './TaskCard.jsx';
 
 export class MilestoneView extends Component {
   constructor(app) {
@@ -10,8 +8,6 @@ export class MilestoneView extends Component {
     this.revealNextMilestone = this.revealNextMilestone.bind(this);
     this.refreshMilestoneDate = this.refreshMilestoneDate.bind(this);
   }
-  // Card markup for the previews that are still written as text.
-  miniTask(task, readOnly = false) { return this.app.view.markup(createElement(TaskCard, { task, readOnly })); }
   revealNextMilestone() {
     const scroll = this.$('.milestone-scroll'), column = this.$('#next-release-milestone');
     if (!scroll || !column) return;
