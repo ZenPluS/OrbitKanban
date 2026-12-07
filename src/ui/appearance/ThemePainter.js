@@ -1,6 +1,7 @@
 // Applies theme colors to the page and keeps the desktop title bar in sync.
 import { Component } from '../core/Component.js';
-import { ThemeGenerator } from '../shared.js';
+import { ThemeGenerator, Typography } from '../shared.js';
+import { FluentThemeBridge } from './FluentThemeBridge.js';
 
 export class ThemePainter extends Component {
   constructor(app) {
@@ -8,6 +9,23 @@ export class ThemePainter extends Component {
     this.syncWindowChrome = this.syncWindowChrome.bind(this);
   }
   #themeExtrasCache = new Map();
+  #currentTheme = null;
+  #fluentTheme = null;
+  #fluentThemeKey = '';
+  get fluentTheme() { return this.#fluentTheme; }
+  refreshFluentTheme(theme = this.#currentTheme) {
+    if (!theme) return;
+    const settings = this.state.settingsDraft || this.state.data?.settings;
+    const font = Typography.FONT_FAMILIES.find(item => item.id === (settings?.fontFamily || Typography.DEFAULT_FONT_FAMILY));
+    const fontFamily = font?.css || Typography.FONT_FAMILIES[0].css;
+    const basePercent = settings?.fontSizes?.base || 100;
+    const key = [theme.background, theme.surface, theme.text, theme.accent, fontFamily, basePercent].join('|');
+    if (key === this.#fluentThemeKey) return;
+    this.#currentTheme = theme;
+    this.#fluentThemeKey = key;
+    this.#fluentTheme = FluentThemeBridge.toFluentTheme(theme, { fontFamily, basePercent });
+    this.app.view.refresh('fluent-theme');
+  }
   // Readable label color on accent fills and per-theme icon gradients, computed once per color combination.
   #themeExtras(theme) {
     const key = [theme.background, theme.surface, theme.text, theme.accent].join();
@@ -23,6 +41,7 @@ export class ThemePainter extends Component {
     return this.#themeExtrasCache.get(key);
   }
   paintTheme(theme) {
+    this.#currentTheme = theme;
     const style = document.documentElement.style;
     for (const key of ['background', 'surface', 'text', 'accent']) style.setProperty(`--${key}`, theme[key]);
     for (const [property, value] of Object.entries(this.#themeExtras(theme))) style.setProperty(property, value);
@@ -30,6 +49,7 @@ export class ThemePainter extends Component {
     document.documentElement.style.colorScheme = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1000 > 150 ? 'light' : 'dark';
     this.#windowChromeColors = { background: theme.background, surface: theme.surface, text: theme.text };
     this.syncWindowChrome();
+    this.refreshFluentTheme(theme);
   }
   // The desktop window has no native title bar: the top bar drags it and the caption buttons take the theme colors.
   customTitleBar = () => window.workspace?.titleBarOverlay === true && typeof window.workspace.windowChrome === 'function';

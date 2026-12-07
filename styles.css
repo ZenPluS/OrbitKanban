@@ -3615,7 +3615,7 @@ td .icon-button { width: calc(28px * var(--fs)); height: calc(28px * var(--fs));
   border-right: 0;
   border-left: 1px solid var(--border);
 }
-.sidebar-right #app-root > main {
+.sidebar-right #app-root > [data-fluent-theme-root] > main {
   margin-left: 0;
   margin-right: var(--sidebar-width);
 }

@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { AppContext } from './AppContext.js';
+import { FluentThemeProvider } from '../appearance/FluentThemeProvider.jsx';
 import { AppView } from '../layout/AppView.jsx';
 
 export class ViewRoot {
@@ -22,7 +23,8 @@ export class ViewRoot {
   }
   update() {
     if (!this.#root) return;
-    const tree = createElement(AppContext.Provider, { value: this.app }, createElement(AppView, { revision: ++this.#revision }));
+    const view = createElement(FluentThemeProvider, null, createElement(AppView, { revision: ++this.#revision }));
+    const tree = createElement(AppContext.Provider, { value: this.app }, view);
     flushSync(() => this.#root.render(tree));
   }
   version = name => this.#versions.get(name) || 0;

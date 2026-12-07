@@ -1,6 +1,6 @@
 {
   "name": "orbitkanban-portable",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "A fully local workspace for tasks, issues, milestones, and Kanban.",
   "main": "src/desktop/main.js",
   "author": "OrbitKanban",
@@ -24,6 +24,7 @@
     "dist": "node tools/build.js"
   },
   "devDependencies": {
+    "@fluentui/react-components": "^9.75.3",
     "electron": "43.8.4",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",

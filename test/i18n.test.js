@@ -69,6 +69,7 @@ test('settings, themes and default terms translate from English', () => {
   assert.deepEqual(['Organization', 'Appearance', 'Workflow', 'Data & access'].map(text => Translator.translate(text, 'it')), ['Organizzazione', 'Aspetto', 'Flusso di lavoro', 'Dati e accesso']);
   assert.equal(Translator.translate('<input placeholder="Search themes…" aria-label="Search themes">', 'it'), '<input placeholder="Cerca tema…" aria-label="Cerca tema">');
   assert.equal(Translator.term('To do', 'it'), 'Da fare');
+  assert.equal(Translator.term('Release date', 'it'), 'Data di rilascio');
   assert.equal(Translator.term('To do', 'en'), 'To do');
 });
 test('tasks, filters, duplicate messages and CSV validation translate', () => {

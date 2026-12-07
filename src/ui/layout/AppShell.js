@@ -10,6 +10,7 @@ export class AppShell extends Component {
   paintFontSizes(sizes) {
     const values = { ...Typography.defaultFontSizes(), ...sizes };
     for (const { id } of Typography.FONT_SIZE_PARTS) document.documentElement.style.setProperty(`--fs-${id}`, String(values[id] / 100));
+    this.app.themePainter.refreshFluentTheme();
   }
   #applyTheme() {
     this.app.packs.preview(this.state.data.settings);

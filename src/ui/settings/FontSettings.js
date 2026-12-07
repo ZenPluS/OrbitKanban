@@ -37,6 +37,7 @@ export class FontSettings extends Component {
     const font = Typography.FONT_FAMILIES.find(font => font.id === value);
     if (!font) throw new Error(this.t("Invalid font."));
     document.documentElement.style.fontFamily = font.css;
+    this.app.themePainter.refreshFluentTheme();
     if (font.bundled) document.fonts.load(`400 14px "${font.name}"`).then(faces => {
       if (!faces.length) throw new Error(`Missing font face: ${font.name}`);
     }).catch(error => {

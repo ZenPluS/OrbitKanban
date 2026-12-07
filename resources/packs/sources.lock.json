@@ -19,9 +19,9 @@
     {
       "kind": "languages",
       "repository": "zenplus/orbit_languages",
-      "commit": "046faf4141e2cd2af8ee4ae5b5c57089fe0eef14",
+      "commit": "4305dbc9a24b9d4e9cf775f7bc95da1d16bd920b",
       "file": "orbit-languages.json",
-      "sha256": "d2fece596436c0662c5b42119e579db9c8538a1e28efd12291e92f5a03a5e741"
+      "sha256": "4dd120e488b2f4380a99fccaef52ba654da86d87d074ee680dd884fe11c4883c"
     }
   ]
 }

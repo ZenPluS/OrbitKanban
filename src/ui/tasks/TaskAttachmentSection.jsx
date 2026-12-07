@@ -7,7 +7,7 @@ import { AttachmentFiles } from './AttachmentFiles.jsx';
 import { useAttachmentListing } from './AttachmentListing.js';
 
 export function TaskAttachmentSection({ task, saved, box }) {
-  const app = useApp(), { t, fill } = useText(), [listing, , load] = useAttachmentListing(task.id, 'pending');
+  const app = useApp(), { t, term, fill } = useText(), [listing, , load] = useAttachmentListing(task.id, 'pending');
   useEffect(() => { if (saved) load(); }, []);
   const add = async files => {
     await app.attachments.add(task.id, files);
@@ -25,7 +25,7 @@ export function TaskAttachmentSection({ task, saved, box }) {
   };
   return (
     <section {...boxProps(box, 'task-attachment-section')} data-task-attachment-section={task.id} onClick={click}>
-      <h3 className="task-form-section-title">{t("Attachments")}</h3>
+      <h3 className="task-form-section-title">{term("Attachments")}</h3>
       {saved ? (
         <>
           <AttachmentDropzone className="task-attachment-dropzone" inputClassName="task-attachment-input" onAdd={add} />

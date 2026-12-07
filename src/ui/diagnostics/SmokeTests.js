@@ -1,6 +1,7 @@
 // End-to-end interface checks run by the smoke test (window.runSmokeTests).
 import { createElement } from 'react';
 import { Component } from '../core/Component.js';
+import { FluentThemeBridge } from '../appearance/FluentThemeBridge.js';
 import { AppearancePacks, ColorMath, ColumnCleanup, ColumnFilters, ColumnLayout, ColumnSchema, Common, DataFactory, GuideContent, IconLibrary, LogoCrop, NavigationSections, OrganizationTransfer, TaskColumns, TaskLayout, TaskLinks, TaskOrder, ThemeCatalog, ThemeGenerator, Translator, Typography, XlsxWriter } from '../shared.js';
 
 export class SmokeTests extends Component {
@@ -275,7 +276,16 @@ export class SmokeTests extends Component {
       await waitFor(() => this.$('#toast').parentElement === document.body);
       const rootStyle = getComputedStyle(document.documentElement), hexOf = rgb => '#' + rgb.match(/\d+/g).slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
       check(getComputedStyle(this.$('#navigation .nav-icon .ico')).getPropertyValue('--ico-front').trim() === 'url(#ig-blue)' && Object.keys(ThemeGenerator.ICON_FAMILIES).every(family => /^#[0-9a-f]{6}$/i.test(rootStyle.getPropertyValue(`--ig-${family}-1`).trim())), 'Feature icons use per-theme gradient stops');
-      const activeTheme = () => this.state.data.settings.themes.find(theme => theme.id === this.state.data.settings.themeId), themedLogo = this.app.logoPainter.themedLogo(activeTheme());
+      const activeTheme = () => this.state.data.settings.themes.find(theme => theme.id === this.state.data.settings.themeId);
+      const currentTheme = activeTheme(), fluentRoot = this.$('[data-fluent-theme-root]'), fluentTheme = this.app.themePainter.fluentTheme;
+      check(fluentRoot && getComputedStyle(fluentRoot).display === 'contents' && fluentTheme.colorNeutralBackground3 === currentTheme.background &&
+        fluentTheme.colorNeutralBackground1 === currentTheme.surface && fluentTheme.colorNeutralForeground1 === currentTheme.text &&
+        fluentTheme.colorBrandBackground === currentTheme.accent && fluentTheme.fontSizeBase300 === '15px' &&
+        fluentTheme.borderRadiusMedium === '8px', 'Fluent provider maps the active Orbit theme without changing the app layout');
+      const availableThemes = ThemeCatalog.availableThemes();
+      check(availableThemes.length === 40 && availableThemes.every(theme => FluentThemeBridge.contrastReport(theme).every(item => item.pass)),
+        'All 40 offline themes meet the Fluent token contrast checks');
+      const themedLogo = this.app.logoPainter.themedLogo(currentTheme);
       check(!this.state.data.settings.logo && themedLogo.startsWith('data:image/svg+xml') && this.$('.brand-icon img').getAttribute('src') === themedLogo && this.$('link[rel="icon"]').getAttribute('href') === themedLogo && this.app.logoPainter.themedLogo({ ...activeTheme(), accent: '#ff7a59' }) !== themedLogo, 'App logo and browser tab icon take the theme colors');
       if (typeof window.workspace?.windowIcon === 'function') {
         await waitFor(() => this.app.logoPainter.windowIconSent === themedLogo);
@@ -2310,7 +2320,10 @@ export class SmokeTests extends Component {
       const previewTheme = this.state.data.settings.themes.find(theme => theme.id !== this.state.data.settings.themeId && theme.accent !== savedAccent);
       document.querySelector(`[data-theme="${previewTheme.id}"]`).click();
       await new Promise(resolve => setTimeout(resolve));
-      check(accent() === previewTheme.accent && document.documentElement.style.getPropertyValue('--background') === previewTheme.background, 'Selected theme is immediately applied in the preview');
+      check(accent() === previewTheme.accent && document.documentElement.style.getPropertyValue('--background') === previewTheme.background &&
+        this.app.themePainter.fluentTheme.colorBrandBackground === previewTheme.accent &&
+        this.app.themePainter.fluentTheme.colorNeutralBackground3 === previewTheme.background,
+      'Selected theme is immediately applied to the app and Fluent preview');
       if (this.app.themePainter.customTitleBar()) check(this.app.themePainter.windowChromeSent.background === previewTheme.background && this.app.themePainter.windowChromeSent.text === previewTheme.text, 'Title bar updated with the theme preview');
       check(!this.$('#unsaved-banner').hidden && this.state.data.settings.themeId !== previewTheme.id, 'Unsaved settings warning appears without saving the theme');
       const swatchGallery = this.$('#theme-list'), previousGalleryStyle = swatchGallery.style.cssText;

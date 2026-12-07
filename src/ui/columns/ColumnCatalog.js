@@ -31,7 +31,7 @@ export class ColumnCatalog extends Component {
   }
   columnName(id, kind = 'tasks') {
     const def = this.columnDef(id, kind);
-    return def?.field ? def.name : this.t(def?.name || id);
+    return def?.field ? def.name : this.term(def?.name || id);
   }
   shownColumns = () => ColumnLayout.shownColumns(this.configuredColumns());
   shownIssueColumns = () => ColumnLayout.shownColumns(this.configuredColumns('issues'));
