@@ -24,6 +24,7 @@ export class DesignerSession {
     // The properties pane is drawn again (with fresh inputs) only when this changes, like the pane the markup designer rebuilt.
     this.propsKey = 0;
     this.canvasKey = 0;
+    this.resize = null;
     // Field items selected since the form preview was last drawn keep aria-pressed="false", as the markup designer left them.
     this.pressed = new Set();
     // The blurred app behind the designer shows the task list as it was when the designer opened.

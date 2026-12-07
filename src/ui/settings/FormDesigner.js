@@ -33,6 +33,7 @@ export class FormDesigner extends Component {
     dialog.addEventListener('close', () => {
       if (!session.approved && session.dirty()) { dialog.showModal(); return; }
       if (session.drag) session.pointer.endDrag(false);
+      session.resize?.cleanup();
       observer.disconnect();
       window.removeEventListener('resize', onResize);
       if (this.session === session) { this.session = null; this.app.view.refresh('designer'); }

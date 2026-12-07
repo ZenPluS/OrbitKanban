@@ -127,20 +127,28 @@ export class DesignerPointer {
     session.frozen = true;
     dialog.classList.add('is-resizing');
     const clamp = (value, { min, max }) => Math.max(min, Math.min(max, Math.round(value / 10) * 10));
+    // Like legacy, Escape during a resize closes the designer; closing only drops the listeners (session.resize.cleanup).
+    const cleanup = () => {
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      if (session.resize?.cleanup === cleanup) session.resize = null;
+      session.frozen = false;
+      dialog.classList.remove('is-resizing');
+    };
     const move = pointer => {
+      if (designer.session !== session) { cleanup(); return; }
       if (edge.includes('e')) session.layout.width = clamp(start.width + 2 * (pointer.clientX - start.x) / session.scale, TaskLayout.TASK_LAYOUT.width);
       if (edge.includes('s')) session.layout.height = clamp(start.height + (pointer.clientY - start.y) / session.scale, TaskLayout.TASK_LAYOUT.height);
       designer.paint({ props: false });
     };
     const up = () => {
-      window.removeEventListener('pointermove', move, true);
-      window.removeEventListener('pointerup', up, true);
-      session.frozen = false;
-      dialog.classList.remove('is-resizing');
+      cleanup();
+      if (designer.session !== session) return;
       if (session.snapshot() !== before) { session.undoStack.push(before); session.redoStack.length = 0; session.lastKey = ''; }
       session.selection = { type: 'form' };
       designer.paint();
     };
+    session.resize = { cleanup };
     window.addEventListener('pointermove', move, true);
     window.addEventListener('pointerup', up, true);
   }
