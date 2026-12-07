@@ -4,7 +4,6 @@ import { Component } from '../core/Component.js';
 export class SortableList extends Component {
   // Drag and drop ordering for the settings lists and the column editors. Rows follow the pointer live, the list
   // scrolls near its edges, Esc restores the original order; the ↑ ↓ buttons and the arrow keys on the grip still work.
-  dragHandle = name => `<button type="button" class="drag-handle" data-drag-handle title="${this.esc(this.t("Drag to reorder, or use the ↑ ↓ keys"))}" aria-label="${this.esc(this.app.transfer.fillText("Reorder “{0}”", name))}"></button>`;
   announceOrder(container, message) {
     const host = container.closest('dialog') || document.body;
     let region = [...host.children].find(child => child.classList.contains('sort-status'));
