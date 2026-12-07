@@ -1,6 +1,6 @@
 // Custom column settings.
 import { Component } from '../core/Component.js';
-import { ColumnSchema, Limits, PlatformLinks, TaskLayout } from '../shared.js';
+import { ColumnSchema, PlatformLinks, TaskLayout } from '../shared.js';
 
 export class CustomColumnSettings extends Component {
   pendingCustomColumns() {
@@ -31,21 +31,6 @@ export class CustomColumnSettings extends Component {
   customColumnsPanel() {
     return `<section class="panel settings-section" id="custom-columns-panel"><h2>${this.esc(this.t("Column management"))}</h2><p class="section-description">${this.esc(this.t("Default and custom columns share the same controls. Deleting a column removes its values and related controls when settings are saved. Hiding only changes the table."))}</p><p class="section-description">${this.esc(this.t("Up to 40 custom columns per list. Deleted default columns can be restored below, without their old values."))}</p><p class="section-description">${this.esc(this.t("Save settings also includes new columns entered below. Use Add column to configure labels and colors immediately or prepare more columns before saving."))}</p>${['tasks', 'issues'].map((kind, index) => `<section class="custom-schema"><h3>${this.esc(this.app.sections.nameOf(kind))}</h3><div id="custom-definitions-${kind}"></div><div id="restore-columns-${kind}" class="storage-actions"></div><form class="custom-add-form" data-add-field="${kind}"><label class="field">${this.esc(this.t("Column name"))}<input name="name" maxlength="60" required></label><label class="field">${this.esc(this.t("Type"))}<select name="type">${this.addableTypes(kind).map(type => `<option value="${type}">${this.esc(this.t(this.app.columns.fieldTypeNames[type]))}</option>`).join('')}</select></label>${kind === 'tasks' ? `<label class="field" data-child-name hidden>${this.esc(this.t("Successors column name"))}<input name="childName" maxlength="60" placeholder="${this.esc(this.t("Successors"))}"></label>` : ''}<button type="submit" class="button">${this.esc(this.t("Add column"))}</button></form></section>`).join('')}<h3>${this.esc(this.t("Visible issue columns"))}</h3><div id="issue-columns-editor"></div></section>`;
   }
-  #refreshChoiceSettings() {
-    let panels = this.$('#choice-settings-panels');
-    if (!panels) { panels = document.createElement('div'); panels.id = 'choice-settings-panels'; this.$('.settings-panels').append(panels); }
-    panels.innerHTML = this.app.settings.choiceSettingsTabs().map(tab => `<section class="panel settings-section" id="${tab.panel}"><h2>${this.esc(tab.label)}</h2><p class="section-description">${this.esc(this.t("Manage labels, colors and order. Deleted labels are removed from rows when settings are saved; single choices become unassigned."))}</p>${tab.field.id === 'status' && tab.field.builtin ? `<p class="section-description">${this.esc(this.t("This order becomes the kanban order. Use the star to highlight tasks with this status."))}</p>` : ''}<div id="${tab.id}-list"></div><button type="button" class="button" data-add-choice="${tab.id}" ${tab.field.builtin ? `data-add-option="${tab.id}"` : ''}>${this.ico('plus')}${this.esc(this.t("Add label"))}</button></section>`).join('');
-    document.querySelectorAll('[data-add-choice]').forEach(button => button.onclick = () => {
-      const tab = this.app.settings.choiceSettingsTabs().find(tab => tab.id === button.dataset.addChoice), list = this.app.optionLists.optionCatalog(tab.id);
-      if (list.length >= (tab.id === 'highlights' ? Limits.HIGHLIGHT_LIMIT : Limits.TAG_LIMIT)) { this.app.notifier.notify("Invalid column options.", true); return; }
-      let index = 1;
-      while (list.some(option => option.name.trim().toLocaleLowerCase() === `${this.t("Option")} ${index}`.toLocaleLowerCase())) index++;
-      const color = this.app.optionLists.highlightPalette.find(color => !list.some(option => option.color.toLowerCase() === color)) || '#a392ff';
-      list.push({ id: this.uid(), name: `${this.t("Option")} ${index}`, color, ...(tab.id === 'statuses' ? { highlight: false } : {}) });
-      this.app.optionLists.drawOptionLists(); this.app.settings.refreshSettingsState();
-    });
-    this.app.optionLists.drawOptionLists(); this.app.settings.showSettingsTab(this.state.settingsTab); this.app.settings.refreshSettingsState();
-  }
   // After every schema change: columns, task form layout, effort setting, editors and choice sections follow the draft.
   syncColumns() {
     const draft = this.state.settingsDraft;
@@ -56,7 +41,7 @@ export class CustomColumnSettings extends Component {
     this.$('#hours-per-day').closest('.field').hidden = !['tasks', 'issues'].some(kind => ColumnSchema.schemaOf(draft, kind).some(field => field.type === 'effort'));
     this.app.columnEditor.columnEditor(this.$('#columns-editor'), draft.taskColumns, 'tasks', draft);
     this.app.view.refresh('settings-custom-columns');
-    this.#refreshChoiceSettings();
+    this.app.optionLists.drawOptionLists(); this.app.settings.showSettingsTab(this.state.settingsTab);
     this.app.settings.refreshSettingsState();
   }
   wireCustomColumns() {

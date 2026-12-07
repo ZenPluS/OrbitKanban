@@ -2366,6 +2366,25 @@ export class SmokeTests extends Component {
       check(statusIds((await this.workspaceApi.load()).data.settings.statuses) === statusIds(keyedStatuses) && [...document.querySelectorAll('.kanban-column .kanban-heading span')].map(span => span.textContent).join() === keyedStatuses.map(status => status.name).join(), 'New status order is saved and applied to kanban');
       await this.app.history.commit(next => { next.settings.statuses = savedStatuses; });
       this.state.view = 4; this.app.shell.render();
+      this.app.settings.showSettingsTab('statuses');
+      const firstStatus = `statuses:${savedStatuses[0].id}`, labelActions = {
+        add: () => this.$('[data-add-choice="statuses"]').click(),
+        rename: () => { const input = this.$(`[data-option-name="${firstStatus}"]`); input.value = 'Renamed at once'; input.dispatchEvent(new Event('input', { bubbles: true })); },
+        color: () => { const button = this.$(`[data-color="${firstStatus}"]`); button.value = '#123456'; button.dispatchEvent(new Event('input', { bubbles: true })); },
+        star: () => this.$(`[data-highlight="${savedStatuses[0].id}"]`).click(),
+        move: () => this.$(`[data-move="${firstStatus}:1"]`).click(),
+        remove: () => this.$(`[data-remove="${firstStatus}"]`).click(),
+        reorder: () => statusHandle(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      };
+      const unflaggedLabels = Object.entries(labelActions).filter(([, action]) => {
+        this.app.settings.refreshSettingsState();
+        const clean = this.$('#unsaved-banner').hidden;
+        action();
+        const flagged = clean && !this.$('#unsaved-banner').hidden && !this.$('#settings-tab-statuses .settings-tab-dot').hidden;
+        this.$('#discard-settings').click(); this.app.settings.showSettingsTab('statuses');
+        return !flagged;
+      }).map(([name]) => name);
+      check(!unflaggedLabels.length, unflaggedLabels.length ? `Label actions not flagged at once: ${unflaggedLabels.join(', ')}` : 'Label actions flag the unsaved change without waiting for another event');
       this.app.settings.showSettingsTab('columns');
       this.$('#columns-editor [data-column-visible="highlight"]').click();
       await new Promise(resolve => setTimeout(resolve));

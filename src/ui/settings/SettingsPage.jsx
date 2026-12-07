@@ -11,6 +11,7 @@ import { LanguagesPanel } from './LanguagesPanel.jsx';
 import { ThemesPanel } from './ThemesPanel.jsx';
 import { ListColumnsPanel } from './ListColumnsPanel.jsx';
 import { ColumnManagementPanel } from './ColumnManagementPanel.jsx';
+import { ChoicePanels } from './ChoicePanels.jsx';
 import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
 
@@ -55,7 +56,7 @@ function SettingsContent() {
           <StoragePanel />
           <LegacySection markup={sections.packs} />
           <LegacySection markup={sections.updates} />
-          <div id="choice-settings-panels" />
+          <ChoicePanels />
         </div>
       </div>
     </div>
