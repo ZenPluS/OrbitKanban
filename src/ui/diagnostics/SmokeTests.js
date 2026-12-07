@@ -24,13 +24,20 @@ export class SmokeTests extends Component {
         files.items.add(new File(['unsupported'], 'unsupported.exe'));
         return files;
       };
+      // The upload handlers report errors with a toast, so the checks wait for a new one.
       const pickerUploadError = async input => {
+        const before = this.app.notifier.toast;
         input.files = invalidAttachment().files;
-        await input.onchange(new Event('change'));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        await waitFor(() => this.app.notifier.toast !== before);
       };
       const dropUploadError = async dropzone => {
-        await dropzone.ondrop({ preventDefault() {}, dataTransfer: invalidAttachment() });
+        const before = this.app.notifier.toast;
+        dropzone.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: invalidAttachment() }));
+        await waitFor(() => this.app.notifier.toast !== before);
       };
+      // Drop handler of a dropzone, set as a DOM property or by React.
+      const dropHandler = element => element && (element.ondrop || element[Object.keys(element).find(key => key.startsWith('__reactProps$'))]?.onDrop);
       const attachmentErrorIsForeground = () => {
         const toast = this.$('#toast');
         return toast.parentElement === this.$('#modal') && toast.classList.contains('visible') && toast.classList.contains('error') &&
@@ -232,7 +239,7 @@ export class SmokeTests extends Component {
       const attachmentButton = this.$('#task-rows [data-task-attachments]');
       attachmentButton.click();
       await waitFor(() => this.$('#attachment-manager .attachment-empty') || this.$('#attachment-manager .attachment-list'));
-      check(this.$('#attachment-dropzone')?.ondrop && this.$('#attachment-manager [aria-live="polite"]') && this.$('#attachment-input').multiple && this.$('#attachment-input').accept.split(',').length === 10, 'Task attachment manager supports all ten file types and drag-and-drop');
+      check(dropHandler(this.$('#attachment-dropzone')) && this.$('#attachment-manager [aria-live="polite"]') && this.$('#attachment-input').multiple && this.$('#attachment-input').accept.split(',').length === 10, 'Task attachment manager supports all ten file types and drag-and-drop');
       await pickerUploadError(this.$('#attachment-input'));
       check(attachmentErrorIsForeground() && this.$('#toast').textContent.includes(this.t("Unsupported attachment type: {0}.").replace('{0}', 'unsupported.exe')), 'Unsupported files selected in the attachment manager show an error above the dialog');
       await dropUploadError(this.$('#attachment-dropzone'));
@@ -1608,8 +1615,8 @@ export class SmokeTests extends Component {
       this.state.view = 0; this.app.shell.render();
       doubleClick(smokeRow().querySelector('.sequence'));
       check(this.$('#modal').open && this.$('#task-form').elements.code.value === 'SMOKE-1', "Double-clicking a cell opens the corresponding task editor");
-      await waitFor(() => this.$('#task-form [data-task-attachment-section] .task-attachment-dropzone')?.ondrop);
-      check(this.$('#task-form [data-task-attachment-section] .task-attachment-dropzone')?.ondrop && this.$('#task-form .task-attachment-input').multiple, 'Task editor contains its own drag-and-drop attachment section');
+      await waitFor(() => dropHandler(this.$('#task-form [data-task-attachment-section] .task-attachment-dropzone')));
+      check(dropHandler(this.$('#task-form [data-task-attachment-section] .task-attachment-dropzone')) && this.$('#task-form .task-attachment-input').multiple, 'Task editor contains its own drag-and-drop attachment section');
       await pickerUploadError(this.$('#task-form .task-attachment-input'));
       check(attachmentErrorIsForeground(), 'Unsupported files selected in the task editor show an error above the dialog');
       await dropUploadError(this.$('#task-form [data-task-attachment-section] .task-attachment-dropzone'));
@@ -1671,8 +1678,7 @@ export class SmokeTests extends Component {
       this.state.view = 0; this.app.shell.render();
       this.app.taskDialog.taskDialog();
       const duplicateTaskForm = this.$('#task-form');
-      duplicateTaskForm.elements.code.value = 'smoke-dup';
-      duplicateTaskForm.elements.code.dispatchEvent(new Event('input'));
+      typeInto(duplicateTaskForm.elements.code, 'smoke-dup');
       check(this.$('#match-preview .duplicate-warning')?.textContent.includes('INC-SMOKE') && this.$('#match-preview .duplicate-warning').textContent.includes(`#${smokeTask().sequence} SMOKE-1`), "Possible duplicate warning appears while entering a task incident");
       duplicateTaskForm.requestSubmit();
       await waitFor(() => !this.state.saving && !this.$('#modal').open && this.state.data.tasks.some(task => task.code === 'smoke-dup'));
@@ -2490,14 +2496,14 @@ export class SmokeTests extends Component {
       try { await this.workspaceApi.openLink('javascript:alert(1)'); } catch { unsafeLinkRejected = true; }
       check(unsafeLinkRejected, 'Non-web addresses are rejected');
       this.app.taskDialog.taskDialog(smokeTask());
-      ticketInput().value = overrideLink; ticketInput().dispatchEvent(new Event('input'));
+      typeInto(ticketInput(), overrideLink);
       check(ticketPreview().querySelector('a').getAttribute('href') === overrideLink, "A full address replaces the template in the preview");
       this.$('#task-form').requestSubmit();
       await waitFor(() => smokeTask().customFields?.[ticketField.id] === overrideLink && !this.state.saving);
       check(smokeRow().querySelector(`a[href="${overrideLink}"]`) && !document.querySelector(`#task-rows a[href="${generatedSmokeLink}"]`), "A full address takes precedence over the template");
       this.app.taskDialog.taskDialog(smokeTask());
-      ticketInput().value = ''; ticketInput().dispatchEvent(new Event('input'));
-      this.$('#platform-custom-change-platform').value = 'CHG-SMOKE'; this.$('#platform-custom-change-platform').dispatchEvent(new Event('input'));
+      typeInto(ticketInput(), '');
+      typeInto(this.$('#platform-custom-change-platform'), 'CHG-SMOKE');
       this.$('#task-form').requestSubmit();
       await waitFor(() => !smokeTask().customFields?.[ticketField.id] && smokeTask().customFields?.['custom-change-platform'] === 'CHG-SMOKE' && !this.state.saving);
       check(smokeRow().querySelector(`a[data-open-url][href="${changeLink}"]`), 'Each platform has its own template and the code uses the one that is filled');

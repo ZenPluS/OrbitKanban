@@ -1,4 +1,4 @@
-// Editor of the group activities: name, color, description and member tasks, plus the group picker of the task editor.
+// Editor of the group activities: name, color, description and member tasks, plus saving the groups chosen in the task editor.
 import { Component } from '../core/Component.js';
 import { TaskGroups } from '../shared.js';
 
@@ -56,29 +56,6 @@ export class GroupEditor extends Component {
     this.app.modal.confirmDialog("Delete this group?", this.app.transfer.fillText("The group {0} will be deleted. Its tasks stay unchanged.", group.name), async () => {
       await this.app.history.commit(next => { next.groups = (next.groups || []).filter(entry => entry.id !== group.id); });
       this.app.shell.rerenderPreservingView(); this.app.notifier.notify("Group deleted.");
-    });
-  }
-  // The task editor lists the groups of the task in its heading, outside the configurable layout.
-  #pickerButton(groupIds) {
-    const chips = (this.state.data.groups || []).filter(group => groupIds.includes(group.id)).map(group => this.app.presenter.pill(group.name, group.color, 'tag-pill')).join('');
-    return `<button type="button" class="task-tags-button" data-choice-picker="task-groups" data-own-picker aria-haspopup="dialog" aria-expanded="false" aria-label="${this.esc(this.t("Groups"))}"><span class="tag-chips">${chips || `<span class="muted">+ ${this.esc(this.t("Add to a group"))}</span>`}</span>${this.ico('chevron-down')}</button>` + groupIds.map(id => `<input type="hidden" name="groupIds" value="${this.esc(id)}">`).join('');
-  }
-  taskGroupsPicker(taskId) {
-    const groups = this.state.data.groups || [];
-    if (!groups.length) return '';
-    return `<div class="task-groups-picker" data-task-groups-picker><span class="field-label">${this.ico('groups')}${this.esc(this.t("Groups"))}</span><div class="task-groups-control">${this.#pickerButton(TaskGroups.groupsOf(groups, taskId).map(group => group.id))}</div></div>`;
-  }
-  wireTaskGroupsPicker(form) {
-    const container = form.querySelector('.task-groups-control');
-    if (!container) return;
-    const button = container.querySelector('[data-choice-picker]');
-    button.onclick = () => this.app.tagMenu.openTagMenu(button, {
-      field: { name: this.t("Groups") }, values: new FormData(form).getAll('groupIds'), form, searchLabel: this.t("Search groups…"), emptyLabel: this.t("No groups available."),
-      options: (this.state.data.groups || []).map(group => ({ id: group.id, html: this.app.presenter.pill(group.name, group.color, 'tag-pill'), search: group.name.toLocaleLowerCase() })),
-      apply: async (added, removed, chosen) => {
-        container.innerHTML = this.#pickerButton(chosen);
-        this.wireTaskGroupsPicker(form);
-      }
     });
   }
   // Applies the groups chosen in the task editor to the data being saved.
