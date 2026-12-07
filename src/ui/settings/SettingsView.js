@@ -20,7 +20,7 @@ export class SettingsView extends Component {
   // Written outside React rendering: the font samples draw their cards with ViewRoot.markup.
   prepareSections() {
     this.sections = {
-      navigation: this.app.navigationSettings.navigationPanel(), fonts: this.app.fontSettings.fontSizePanel(), taskLayout: this.app.taskLayout.taskLayoutPanel(),
+      navigation: this.app.navigationSettings.navigationPanel(), taskLayout: this.app.taskLayout.taskLayoutPanel(),
       customColumns: this.app.customColumns.customColumnsPanel(), transfer: this.app.transfer.transferPanel(), updates: this.app.updates.updatesPanel()
     };
     this.generation++;

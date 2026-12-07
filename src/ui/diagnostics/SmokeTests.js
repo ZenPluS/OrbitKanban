@@ -2385,6 +2385,9 @@ export class SmokeTests extends Component {
       check(Typography.FONT_SIZE_PARTS.every(({ id }) => this.state.settingsDraft.fontSizes[id] === 85 && rootSize(id) === '0.85') && this.$('[data-font-preset="85"]').getAttribute('aria-pressed') === 'true' && Math.abs(fontPx(this.$('.sidebar .nav-button')) - navSize * 0.85) < 0.05 && Math.abs(fontPx(this.$('.topbar')) - topbarSize * 0.85) < 0.05, 'Compact preset applies to the entire interface');
       this.$('#discard-settings').click();
       check(Typography.FONT_SIZE_PARTS.every(({ id }) => rootSize(id) === '1' && this.$(`#font-size-${id}`).value === '100') && this.$('#unsaved-banner').hidden && fontPx(this.$('.font-sample[data-part="tables"] .code-link')) === tableSampleSize && fontPx(this.$('.topbar')) === topbarSize, "Discard changes restores the saved text sizes");
+      this.$('[data-font-preset="115"]').click();
+      check(!this.$('#unsaved-banner').hidden && this.$('[data-font-preset="115"]').getAttribute('aria-pressed') === 'true' && this.$('#font-size-tables-value').textContent === '115%' && this.$('[data-font-card="tables"]').classList.contains('changed') && !this.$('[data-font-reset="tables"]').disabled, 'A text size preset flags the unsaved change and updates the sliders without waiting for another event');
+      this.$('#discard-settings').click();
       await setFontSize('kanban', 120);
       document.querySelector('[data-view="3"]').click();
       const kanbanTitleSize = fontPx(this.$('.kanban-column .card-title'));

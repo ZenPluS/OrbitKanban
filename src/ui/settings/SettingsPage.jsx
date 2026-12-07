@@ -13,6 +13,7 @@ import { ListColumnsPanel } from './ListColumnsPanel.jsx';
 import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
 import { AppearancePanel } from './AppearancePanel.jsx';
+import { FontSizePanel } from './FontSizePanel.jsx';
 
 export function SettingsPage() {
   const { settingsView } = useApp();
@@ -46,7 +47,7 @@ function SettingsContent() {
           <LegacySection markup={sections.navigation} />
           <LanguagesPanel />
           <ThemesPanel />
-          <LegacySection markup={sections.fonts} />
+          <FontSizePanel />
           <LegacySection markup={sections.taskLayout} />
           <ListColumnsPanel />
           <LegacySection markup={sections.customColumns} />
