@@ -45,8 +45,6 @@ export class AppShell extends Component {
     if (View) return;
     if (this.state.view === 0) this.app.taskList.renderTasks();
     if (this.state.view === 1) this.app.issues.renderIssues();
-    if (this.state.view === 2) this.app.milestones.renderMilestones();
-    if (this.state.view === 3) this.app.kanban.renderKanban();
     if (this.state.view === 4) this.app.settingsView.renderSettings();
     if (this.state.view === 5) this.app.guide.renderGuide();
     if (this.state.view === 6) this.app.viewsPage.renderViews();

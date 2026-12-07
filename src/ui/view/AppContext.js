@@ -14,9 +14,10 @@ export function useRegion(name) {
 }
 
 // Before the first workspace load the language is unknown, so the frame keeps the English source texts.
-const SOURCE_TEXT = { t: text => text, term: text => text, fill: Translator.format };
+const SOURCE_TEXT = { t: text => text, term: text => text, fill: Translator.format, ui: (strings, ...values) => String.raw({ raw: strings }, ...values) };
 
+// t translates a text node or an attribute, ui a text with values that stay untranslated, fill a phrase with {0} placeholders.
 export function useText() {
   const app = useContext(AppContext);
-  return app.state.data ? { t: app.t, term: app.term, fill: app.transfer.fillText } : SOURCE_TEXT;
+  return app.state.data ? { t: app.t, term: app.term, fill: app.transfer.fillText, ui: app.ui } : SOURCE_TEXT;
 }

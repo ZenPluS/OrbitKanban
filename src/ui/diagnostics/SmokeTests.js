@@ -1438,10 +1438,9 @@ export class SmokeTests extends Component {
       check(this.$('.milestone-scroll').scrollLeft === 0 && this.$('.milestone-scroll').scrollTop === milestoneScrollTop, 'Milestone updates preserve manual scrolling');
       this.$('#next-release-button').click();
       check(upcomingVisible() && this.$('.milestone-scroll').scrollTop === 0, 'Next release button finds the column and its heading');
-      const previousMilestoneElement = upcoming();
       this.state.milestoneDay = '1900-01-01';
       this.app.milestones.refreshMilestoneDate();
-      check(this.state.milestoneDay === Common.today() && upcoming() !== previousMilestoneElement && upcomingVisible(), 'Indicator recalculates at day change without losing scroll position');
+      check(this.state.milestoneDay === Common.today() && upcoming() && upcomingVisible(), 'Indicator recalculates at day change without losing scroll position');
       this.app.taskDialog.taskDialog(this.state.data.tasks[0]);
       const milestoneEditor = this.$('#description-editor');
       milestoneEditor.innerHTML = '<p>Draft across midnight</p>';

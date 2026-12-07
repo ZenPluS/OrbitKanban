@@ -25,6 +25,14 @@ export class ViewRoot {
     const tree = createElement(AppContext.Provider, { value: this.app }, createElement(AppView, { revision: ++this.#revision }));
     flushSync(() => this.#root.render(tree));
   }
+  // Markup of a component for the views that still build their content as text; never call it while React renders.
+  markup(node) {
+    const host = document.createElement('div'), root = createRoot(host);
+    flushSync(() => root.render(createElement(AppContext.Provider, { value: this.app }, node)));
+    const html = host.innerHTML;
+    root.unmount();
+    return html;
+  }
   version = name => this.#versions.get(name) || 0;
   subscribe(name, listener) {
     if (!this.#listeners.has(name)) this.#listeners.set(name, new Set());

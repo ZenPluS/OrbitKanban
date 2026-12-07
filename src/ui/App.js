@@ -39,7 +39,6 @@ import { TaskForm } from './tasks/TaskForm.js';
 import { TaskDialog } from './tasks/TaskDialog.js';
 import { IssueList } from './issues/IssueList.js';
 import { MilestoneView } from './milestones/MilestoneView.js';
-import { KanbanView } from './kanban/KanbanView.js';
 import { GuideView } from './guide/GuideView.js';
 import { ExcelExport } from './transfer/ExcelExport.js';
 import { TransferPanel } from './transfer/TransferPanel.js';
@@ -105,7 +104,6 @@ export class App extends Component {
     this.taskDialog = new TaskDialog(this);
     this.issues = new IssueList(this);
     this.milestones = new MilestoneView(this);
-    this.kanban = new KanbanView(this);
     this.guide = new GuideView(this);
     this.excel = new ExcelExport(this);
     this.transfer = new TransferPanel(this);

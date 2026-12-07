@@ -1,2 +1,8 @@
-// Views drawn by React components, by page ID; the other pages are still written as markup by their controllers.
-export const CONTENT_VIEWS = {};
+// Views drawn by React, by page ID (NavigationSections.VIEW_IDS); the others are still written as markup by their controllers.
+import { MilestonesPage } from '../milestones/MilestonesPage.jsx';
+import { KanbanPage } from '../kanban/KanbanPage.jsx';
+
+export const CONTENT_VIEWS = {
+  2: MilestonesPage,
+  3: KanbanPage
+};
