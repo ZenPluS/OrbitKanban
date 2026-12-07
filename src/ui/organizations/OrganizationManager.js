@@ -58,7 +58,8 @@ export class OrganizationManager extends Component {
       await this.organizationAction('create', payload);
       this.app.notifier.notify("Organization created.");
     });
-  });  // The menu stays on the open organization until the switch is saved; it is controlled by the state.
+  });
+  // The menu stays on the open organization until the switch is saved; it is controlled by the state.
   switchOrganization = this.app.notifier.action(async event => {
     const id = event.target.value;
     await this.app.settings.withSavedSettings(() => this.organizationAction('switch', { id }));
