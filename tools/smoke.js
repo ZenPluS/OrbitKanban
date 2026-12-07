@@ -63,7 +63,8 @@ class SmokeRunner {
         stdio: 'inherit',
         // Isolate the launcher's extraction and helper files as well as application data.
         env: { ...process.env, ORBITA_SMOKE_DIR: folder, TEMP: folder, TMP: folder, TMPDIR: folder },
-        timeout: 120000
+        // The development interface bundle runs React's checks and takes close to two minutes on its own.
+        timeout: 240000
       });
       if (result.error) throw result.error;
       exitCode = result.status ?? 1;
