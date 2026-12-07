@@ -1327,7 +1327,7 @@ export class SmokeTests extends Component {
         await waitFor(() => !this.state.saving && !this.state.data.todos.find(entry => entry.id === card.id).pinned);
         check(!row().classList.contains('is-pinned') && row().querySelector('[data-todo-pin]').getAttribute('aria-pressed') === 'false' && !this.$('.todo-grid-label'),
           'Unpinning restores the outlined pushpin and removes the empty pinned area');
-        this.$('#todo-search').value = 'First item'; this.$('#todo-search').dispatchEvent(new Event('input'));
+        typeInto(this.$('#todo-search'), 'First item');
         check(Boolean(row()), 'Card search includes checklist items');
         row().querySelector('[data-todo-edit]').click();
         this.$('#todo-form').elements.title.value = 'Updated checklist';
@@ -1977,9 +1977,9 @@ export class SmokeTests extends Component {
       await waitFor(() => !this.state.saving && !this.$('#modal').open);
       const smokeGroup = this.state.data.groups.find(group => group.name === 'Smoke group activity');
       check(smokeGroup && smokeGroup.taskIds.join() === bulkThree.id && this.app.richText.plain(smokeGroup.description) === 'Smoke group description' && groupCard(smokeGroup.id)?.querySelector('.group-description') && this.$('#toast').textContent === this.t("Group saved.") && (await this.workspaceApi.load()).data.groups.some(group => group.id === smokeGroup.id), "A new group is saved with its description and tasks");
-      this.$('#group-search').value = 'BULK-3'; this.$('#group-search').dispatchEvent(new Event('input'));
+      typeInto(this.$('#group-search'), 'BULK-3');
       check([...document.querySelectorAll('.group-card')].map(card => card.dataset.group).join() === smokeGroup.id, "Group search also matches the tasks of each group");
-      this.$('#group-search').value = ''; this.$('#group-search').dispatchEvent(new Event('input'));
+      typeInto(this.$('#group-search'), '');
       groupCard('smoke-bulk-group').querySelector(`[data-group-task="${CSS.escape(bulkOne.id)}"]`).click();
       const groupPicker = () => this.$('#task-form [data-choice-picker="task-groups"]'), groupMenuBox = id => this.$(`#tag-menu input[name="tagIds"][value="${CSS.escape(id)}"]`);
       check(this.$('#task-form .task-groups-picker') && groupPicker().textContent.includes('Smoke bulk group') && !groupPicker().textContent.includes('Smoke group activity'), "The task editor shows the groups of the task");
@@ -2075,7 +2075,7 @@ export class SmokeTests extends Component {
       this.$('.highlighter-bar [data-manage-highlights]').click();
       check(this.state.view === 4 && this.state.settingsTab === 'highlights' && !this.$('#highlights-panel').hidden, "Manage colors opens the Highlighters tab");
       const guideSectionIds = GuideContent.sections.map(section => section.id);
-      const guideSearch = value => { this.$('#guide-search').value = value; this.$('#guide-search').dispatchEvent(new Event('input', { bubbles: true })); };
+      const guideSearch = value => typeInto(this.$('#guide-search'), value);
       const shownGuideSections = () => [...document.querySelectorAll('.guide-section:not([hidden])')].map(section => section.dataset.guideId);
       const pressF1 = () => { const event = new KeyboardEvent('keydown', { key: 'F1', bubbles: true, cancelable: true }); document.dispatchEvent(event); return event; };
       this.state.view = 0; this.app.shell.render();

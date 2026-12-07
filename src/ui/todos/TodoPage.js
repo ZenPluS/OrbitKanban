@@ -1,10 +1,12 @@
-// Organization-local note cards and checklists.
+// Organization-local note cards and checklists: search, ordering and saving for TodoBoard, plus the card editor.
 import { Component } from '../core/Component.js';
 import { ColorMath, TodoLists } from '../shared.js';
 
 export class TodoPage extends Component {
   query = '';
   draggingId = '';
+  // Checklist items being saved, by card and item id, with the state the user chose.
+  pending = new Map();
   #style(color) {
     const { text, header } = ColorMath.readableSurface(color);
     return `--todo-color:${color};--todo-text:${text};--todo-header:${header}`;
@@ -12,96 +14,47 @@ export class TodoPage extends Component {
   #html(card) {
     return card.textHtml === undefined ? this.esc(card.text).replace(/\r\n|\r|\n/g, '<br>') : this.app.richText.sanitize(card.textHtml);
   }
-  #card(card) {
-    const id = this.esc(card.id), label = card.title || this.t("Untitled card");
-    const action = (attribute, icon, text, attributes = '') => `<button type="button" class="icon-button" ${attribute}="${id}" ${attributes} title="${this.esc(this.t(text))}" aria-label="${this.esc(this.t(text) + ': ' + label)}">${this.ico(icon)}</button>`;
-    return `<article class="todo-card${card.pinned ? ' is-pinned' : ''}" data-todo="${id}" style="${this.esc(this.#style(card.color))}">
-      <header>${this.app.sortable.dragHandle(label).replace('data-drag-handle', 'data-drag-handle draggable="true"')}<h2>${this.esc(label)}</h2>${action('data-todo-pin', 'pin', card.pinned ? "Unpin card" : "Pin card", `aria-pressed="${card.pinned}"`)}</header>
-      ${card.text ? `<div class="todo-text">${this.#html(card)}</div>` : ''}
-      ${card.items.length ? `<ul class="todo-items">${card.items.map(item => `<li class="${item.done ? 'is-done' : ''}"><label><input type="checkbox" data-todo-item="${this.esc(item.id)}" ${item.done ? 'checked' : ''}><span>${this.#html(item)}</span></label></li>`).join('')}</ul>` : ''}
-      <footer>${action('data-todo-edit', 'edit', "Edit card")}${action('data-todo-delete', 'close', "Delete card")}</footer></article>`;
+  cardStyle(color) {
+    const { text, header } = ColorMath.readableSurface(color);
+    return { '--todo-color': color, '--todo-text': text, '--todo-header': header };
   }
-  render() {
-    const cards = this.state.data.todos || [], words = this.query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-    const visible = cards.filter(card => {
+  noteHtml(card) {
+    return this.#html(card);
+  }
+  pendingKey = (cardId, itemId) => `${cardId}\n${itemId}`;
+  visibleCards() {
+    const words = this.query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    return (this.state.data.todos || []).filter(card => {
       const text = [card.title, card.text, ...card.items.map(item => item.text)].join(' ').toLocaleLowerCase();
       return words.every(word => text.includes(word));
     }).sort((a, b) => Number(b.pinned) - Number(a.pinned));
-    this.$('#content').innerHTML = this.app.columns.heading(this.app.sections.title('todos'), "Keep notes and checklists together in this organization.", `<button type="button" class="button primary" id="new-todo">${this.ico('plus')}${this.esc(this.t("New card"))}</button>`) +
-      `<div id="todo-page"><label class="group-search"><span aria-hidden="true">${this.ico('search')}</span><input id="todo-search" type="search" autocomplete="off" value="${this.esc(this.query)}" placeholder="${this.esc(this.t("Search cards…"))}" aria-label="${this.esc(this.t("Search cards…"))}"></label>` +
-      (visible.length ? `<div class="todo-grid">${visible.map((card, index) =>
-        `${visible[0].pinned && (index === 0 || card.pinned !== visible[index - 1].pinned) ? `<h2 class="todo-grid-label">${this.esc(this.t(card.pinned ? "Pinned cards" : "Other cards"))}</h2>` : ''}${this.#card(card)}`
-      ).join('')}</div>` : `<section class="panel empty"><p>${this.esc(this.t(cards.length ? "No cards match the search." : "No cards yet. Create a note or checklist."))}</p></section>`) + '</div>';
-    const search = this.$('#todo-search');
-    search.oninput = () => {
-      this.query = search.value;
-      const position = search.selectionStart;
+  }
+  render() {
+    this.app.view.refresh('todos');
+  }
+  // The card of an action button, read from the current data because the page may be older than the last save.
+  currentCard(id) {
+    const card = (this.state.data.todos || []).find(entry => entry.id === id);
+    if (!card) this.app.notifier.notify("This item no longer exists.", true);
+    return card;
+  }
+  togglePin(id) {
+    if (!this.currentCard(id)) return;
+    this.app.notifier.action(async () => {
+      await this.app.history.commit(next => {
+        const current = next.todos.find(entry => entry.id === id);
+        if (!current) throw new Error(this.t("This item no longer exists."));
+        current.pinned = !current.pinned;
+      });
+      this.app.shell.rerenderPreservingView();
+      this.$(`[data-todo-pin="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    })();
+  }
+  toggleItem(cardId, itemId, done) {
+    const key = this.pendingKey(cardId, itemId);
+    this.app.notifier.action(async () => {
+      this.pending.set(key, done);
       this.render();
-      this.$('#todo-search').focus();
-      this.$('#todo-search').setSelectionRange(position, position);
-    };
-    this.$('#new-todo').onclick = () => this.edit();
-    const grid = this.$('.todo-grid');
-    if (grid) {
-      const clearDrag = () => { this.draggingId = ''; grid.querySelectorAll('.todo-dragging, .todo-drop-target').forEach(element => element.classList.remove('todo-dragging', 'todo-drop-target')); };
-      grid.ondragstart = event => {
-        const handle = event.target.closest('[data-drag-handle]'), card = handle?.closest('[data-todo]');
-        if (!card || this.state.saving || this.state.organizationBusy) { event.preventDefault(); return; }
-        this.draggingId = card.dataset.todo;
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', this.draggingId);
-        card.classList.add('todo-dragging');
-      };
-      grid.ondragover = event => {
-        const card = event.target.closest('[data-todo]');
-        if (!this.draggingId || !card || card.dataset.todo === this.draggingId) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        grid.querySelectorAll('.todo-drop-target').forEach(element => element.classList.remove('todo-drop-target'));
-        card.classList.add('todo-drop-target');
-      };
-      grid.ondragend = clearDrag;
-      grid.ondrop = event => {
-        const card = event.target.closest('[data-todo]'), source = this.draggingId;
-        if (!source || !card || source === card.dataset.todo) { clearDrag(); return; }
-        event.preventDefault();
-        const rect = card.getBoundingClientRect(), after = event.clientX >= rect.left + rect.width / 2;
-        const target = card.dataset.todo;
-        clearDrag();
-        this.#move(source, target, after);
-      };
-      grid.onkeydown = event => {
-        const handle = event.target.closest('[data-drag-handle]');
-        if (!handle || !['ArrowUp', 'ArrowDown'].includes(event.key) || event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
-        const rows = [...grid.querySelectorAll('[data-todo]')], index = rows.indexOf(handle.closest('[data-todo]')), down = event.key === 'ArrowDown', target = rows[index + (down ? 1 : -1)];
-        if (!target) return;
-        event.preventDefault();
-        this.#move(rows[index].dataset.todo, target.dataset.todo, down);
-      };
-    }
-    this.$('#todo-page').onclick = event => {
-      const button = event.target.closest('[data-todo-edit], [data-todo-delete], [data-todo-pin]');
-      if (!button) return;
-      const id = button.dataset.todoEdit || button.dataset.todoDelete || button.dataset.todoPin;
-      const card = (this.state.data.todos || []).find(entry => entry.id === id);
-      if (!card) { this.app.notifier.notify("This item no longer exists.", true); return; }
-      if (button.hasAttribute('data-todo-edit')) this.edit(card);
-      if (button.hasAttribute('data-todo-delete')) this.remove(card);
-      if (button.hasAttribute('data-todo-pin')) this.app.notifier.action(async () => {
-        await this.app.history.commit(next => {
-          const current = next.todos.find(entry => entry.id === id);
-          if (!current) throw new Error(this.t("This item no longer exists."));
-          current.pinned = !current.pinned;
-        });
-        this.app.shell.rerenderPreservingView();
-        this.$(`[data-todo-pin="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
-      })();
-    };
-    this.$('#todo-page').onchange = this.app.notifier.action(async event => {
-      const input = event.target.closest('[data-todo-item]');
-      if (!input) return;
-      const cardId = input.closest('[data-todo]').dataset.todo, itemId = input.dataset.todoItem, done = input.checked;
-      input.disabled = true;
       try {
         await this.app.history.commit(next => {
           const item = next.todos.find(card => card.id === cardId)?.items.find(entry => entry.id === itemId);
@@ -109,12 +62,53 @@ export class TodoPage extends Component {
           item.done = done;
         });
       } finally {
+        this.pending.delete(key);
         this.app.shell.rerenderPreservingView();
         this.$(`[data-todo="${CSS.escape(cardId)}"] [data-todo-item="${CSS.escape(itemId)}"]`)?.focus({ preventScroll: true });
       }
-    });
+    })();
   }
-  #move(source, target, after) {
+  #clearDrag(grid) {
+    this.draggingId = '';
+    grid.querySelectorAll('.todo-dragging, .todo-drop-target').forEach(element => element.classList.remove('todo-dragging', 'todo-drop-target'));
+  }
+  dragStart(event) {
+    const handle = event.target.closest('[data-drag-handle]'), card = handle?.closest('[data-todo]');
+    if (!card || this.state.saving || this.state.organizationBusy) { event.preventDefault(); return; }
+    this.draggingId = card.dataset.todo;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', this.draggingId);
+    card.classList.add('todo-dragging');
+  }
+  dragOver(event) {
+    const card = event.target.closest('[data-todo]');
+    if (!this.draggingId || !card || card.dataset.todo === this.draggingId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    event.currentTarget.querySelectorAll('.todo-drop-target').forEach(element => element.classList.remove('todo-drop-target'));
+    card.classList.add('todo-drop-target');
+  }
+  dragEnd(event) {
+    this.#clearDrag(event.currentTarget);
+  }
+  drop(event) {
+    const card = event.target.closest('[data-todo]'), source = this.draggingId;
+    if (!source || !card || source === card.dataset.todo) { this.#clearDrag(event.currentTarget); return; }
+    event.preventDefault();
+    const rect = card.getBoundingClientRect(), after = event.clientX >= rect.left + rect.width / 2;
+    const target = card.dataset.todo;
+    this.#clearDrag(event.currentTarget);
+    this.move(source, target, after);
+  }
+  keyDown(event) {
+    const handle = event.target.closest('[data-drag-handle]');
+    if (!handle || !['ArrowUp', 'ArrowDown'].includes(event.key) || event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return;
+    const rows = [...event.currentTarget.querySelectorAll('[data-todo]')], index = rows.indexOf(handle.closest('[data-todo]')), down = event.key === 'ArrowDown', target = rows[index + (down ? 1 : -1)];
+    if (!target) return;
+    event.preventDefault();
+    this.move(rows[index].dataset.todo, target.dataset.todo, down);
+  }
+  move(source, target, after) {
     this.app.notifier.action(async () => {
       try {
         await this.app.history.commit(next => TodoLists.move(next.todos, source, target, after));
