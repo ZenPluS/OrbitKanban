@@ -4,13 +4,15 @@ import { useApp, useText } from '../view/AppContext.js';
 import { PageHeading } from '../kit/PageHeading.jsx';
 import { SettingsNav } from './SettingsNav.jsx';
 import { UnsavedBanner } from './UnsavedBanner.jsx';
-import { LegacySection } from './LegacySection.jsx';
 import { OrganizationsPanel } from './OrganizationsPanel.jsx';
 import { IdentityPanel } from './IdentityPanel.jsx';
 import { NavigationPanel } from './NavigationPanel.jsx';
 import { LanguagesPanel } from './LanguagesPanel.jsx';
 import { ThemesPanel } from './ThemesPanel.jsx';
 import { ListColumnsPanel } from './ListColumnsPanel.jsx';
+import { ColumnManagementPanel } from './ColumnManagementPanel.jsx';
+import { ChoicePanels } from './ChoicePanels.jsx';
+import { TaskLayoutPanel } from './TaskLayoutPanel.jsx';
 import { BrowserPanel } from './BrowserPanel.jsx';
 import { StoragePanel } from './StoragePanel.jsx';
 import { UpdatesPanel } from './UpdatesPanel.jsx';
@@ -20,14 +22,14 @@ import { OrganizationTransferPanel } from '../transfer/OrganizationTransferPanel
 
 export function SettingsPage() {
   const { settingsView } = useApp();
-  // A redraw started while the theme of a new draw is applied waits for that draw's sections.
-  return settingsView.sections && <SettingsContent key={settingsView.generation} />;
+  // A redraw started while the theme of a new draw is applied waits until that draw is ready.
+  return settingsView.ready && <SettingsContent key={settingsView.generation} />;
 }
 
 function SettingsContent() {
-  const { state, settings, settingsView } = useApp(), { t } = useText(), { sections } = settingsView;
+  const { state, settings, settingsView } = useApp(), { t } = useText();
   const organization = state.organizations.find(o => o.id === state.activeOrganizationId);
-  // Tabs, change links and the buttons that panels draw as markup all open their section from here.
+  // Tabs and the links of the panels that point to another section all open their section from here.
   const openTab = event => {
     const target = event.target.closest('[data-settings-tab],[data-goto-settings-tab]');
     if (!target) return;
@@ -51,16 +53,15 @@ function SettingsContent() {
           <LanguagesPanel />
           <ThemesPanel />
           <FontSizePanel />
-          <LegacySection markup={sections.taskLayout} />
+          <TaskLayoutPanel />
           <ListColumnsPanel />
-          <LegacySection markup={sections.customColumns} />
+          <ColumnManagementPanel />
           <BrowserPanel />
           <OrganizationTransferPanel />
           <StoragePanel />
           <AppearancePanel />
           <UpdatesPanel />
-
-          <div id="choice-settings-panels" />
+          <ChoicePanels />
         </div>
       </div>
     </div>

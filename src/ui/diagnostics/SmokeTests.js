@@ -595,9 +595,9 @@ export class SmokeTests extends Component {
         check(this.$(`#task-form [data-section="${sectionId}"]`) && this.$('#task-form .task-edit-pool').contains(this.$('#task-form').elements['custom-layout-value']) && Number(this.$('#task-form').elements.sequence.value) > Math.max(...this.state.data.tasks.map(task => task.sequence)), 'New tasks use the saved form and still initialize fields kept off it');
         this.$('#modal').close();
         this.state.view = 4; this.app.shell.render(); this.app.settings.showSettingsTab('custom-columns');
-        change(this.$('#custom-definitions-tasks [data-field-id="sequence"] [data-field-required]'), false);
-        change(this.$('#custom-definitions-tasks [data-field-id="releaseDate"] [data-field-required]'), true);
-        change(this.$('#custom-definitions-issues [data-field-id="problem"] [data-field-required]'), true);
+        setChecked(this.$('#custom-definitions-tasks [data-field-id="sequence"] [data-field-required]'), false);
+        setChecked(this.$('#custom-definitions-tasks [data-field-id="releaseDate"] [data-field-required]'), true);
+        setChecked(this.$('#custom-definitions-issues [data-field-id="problem"] [data-field-required]'), true);
         check(this.state.settingsDraft.requiredTaskColumns.join() === 'code,releaseDate' && this.state.settingsDraft.requiredIssueColumns.join() === 'problem' && document.activeElement === this.$('#custom-definitions-issues [data-field-id="problem"] [data-field-required]') && !this.$('#settings-tab-custom-columns .settings-tab-dot').hidden, 'Column management toggles required fields for both lists and keeps focus');
         await this.app.settings.saveSettings();
         this.app.taskDialog.taskDialog();
@@ -618,6 +618,8 @@ export class SmokeTests extends Component {
         this.state.view = 4; this.app.shell.render(); this.app.settings.showSettingsTab('task-layout');
         this.$('#reset-task-layout').click();
         check(JSON.stringify(this.state.settingsDraft.taskEditorLayout) === JSON.stringify(TaskLayout.defaultTaskEditorLayout(this.state.settingsDraft)) && this.app.settings.settingsChanged(), 'Default task layout can be restored without deleting columns or values');
+        const defaultSections = this.state.settingsDraft.taskEditorLayout.columns.flatMap(column => column.sections);
+        check(!this.$('#unsaved-banner').hidden && !this.$('#settings-tab-task-layout .settings-tab-dot').hidden && document.querySelectorAll('#task-layout-mini .layout-mini-section').length === defaultSections.length && document.querySelectorAll('#task-layout-mini .layout-mini-field').length === defaultSections.reduce((count, section) => count + section.fields.length, 0), 'Restoring the default layout redraws the preview and flags the unsaved change at once');
         this.$('#discard-settings').click();
         check(JSON.stringify(this.state.settingsDraft.taskEditorLayout) === JSON.stringify(configured) && !this.app.settings.settingsChanged(), 'Discard restores the saved editor layout');
         this.$('#open-form-designer').click();
@@ -760,6 +762,26 @@ export class SmokeTests extends Component {
         check(pendingStored.data.settings.issueFields.some(field => field.name === 'Pending issues') && this.state.data.settings.taskColumns.some(column => column.id === this.state.data.settings.taskFields[0].id), "Saving settings creates and persists both columns without requiring Add column");
         await this.app.history.commit(baseline); this.app.shell.render(); this.app.settings.showSettingsTab('custom-columns');
         check(!this.$('#custom-columns-panel').hidden && document.querySelectorAll('[data-add-field]').length === 2, "Settings has separate schemas for tasks and issues");
+        // Real input lets the page listener measure before React runs the action, so every action measures again itself.
+        const flagsAtOnce = (tab, action) => {
+          this.app.settings.refreshSettingsState();
+          const clean = this.$('#unsaved-banner').hidden;
+          action();
+          const flagged = clean && !this.$('#unsaved-banner').hidden && !this.$(`#settings-tab-${tab} .settings-tab-dot`).hidden;
+          this.$('#discard-settings').click(); this.app.settings.showSettingsTab('custom-columns');
+          return flagged;
+        };
+        const platformRow = () => this.$('#custom-definitions-tasks [data-field-id="custom-ticket-platform"]');
+        const columnActions = {
+          required: () => this.$('#custom-definitions-tasks [data-field-id="releaseDate"] [data-field-required]').click(),
+          rename: () => { const input = platformRow().querySelector('[data-field-name]'); input.value = 'Renamed platform'; input.dispatchEvent(new Event('input', { bubbles: true })); },
+          template: () => { const input = platformRow().querySelector('[data-field-template]'); input.value = 'https://renamed.smoke.test/{code}'; input.dispatchEvent(new Event('input', { bubbles: true })); },
+          reorder: () => this.$('#custom-definitions-tasks .custom-definition [data-drag-handle]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })),
+          add: () => { const add = this.$('[data-add-field="issues"]'); add.elements.name.value = 'Added at once'; add.requestSubmit(); },
+          issueColumns: () => this.$('#issue-columns-editor [data-column-pin]').click()
+        };
+        const unflagged = Object.entries(columnActions).filter(([, action]) => !flagsAtOnce('custom-columns', action)).map(([name]) => name);
+        check(!unflagged.length, unflagged.length ? `Column management actions not flagged at once: ${unflagged.join(', ')}` : 'Column management actions flag the unsaved change without waiting for another event');
         const errorTabs = [
           ["Invalid custom column list.", 'custom-columns'], ["Invalid custom column.", 'custom-columns'], ["Column names and identifiers must be unique.", 'custom-columns'], ["Invalid column options.", 'custom-columns'],
           ["Invalid tags.", 'tags'], ["Tag names must be unique.", 'tags'], ["Invalid highlighters.", 'highlights'], ["Invalid list columns.", 'columns'],
@@ -2386,6 +2408,25 @@ export class SmokeTests extends Component {
       check(statusIds((await this.workspaceApi.load()).data.settings.statuses) === statusIds(keyedStatuses) && [...document.querySelectorAll('.kanban-column .kanban-heading span')].map(span => span.textContent).join() === keyedStatuses.map(status => status.name).join(), 'New status order is saved and applied to kanban');
       await this.app.history.commit(next => { next.settings.statuses = savedStatuses; });
       this.state.view = 4; this.app.shell.render();
+      this.app.settings.showSettingsTab('statuses');
+      const firstStatus = `statuses:${savedStatuses[0].id}`, labelActions = {
+        add: () => this.$('[data-add-choice="statuses"]').click(),
+        rename: () => { const input = this.$(`[data-option-name="${firstStatus}"]`); input.value = 'Renamed at once'; input.dispatchEvent(new Event('input', { bubbles: true })); },
+        color: () => { const button = this.$(`[data-color="${firstStatus}"]`); button.value = '#123456'; button.dispatchEvent(new Event('input', { bubbles: true })); },
+        star: () => this.$(`[data-highlight="${savedStatuses[0].id}"]`).click(),
+        move: () => this.$(`[data-move="${firstStatus}:1"]`).click(),
+        remove: () => this.$(`[data-remove="${firstStatus}"]`).click(),
+        reorder: () => statusHandle(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      };
+      const unflaggedLabels = Object.entries(labelActions).filter(([, action]) => {
+        this.app.settings.refreshSettingsState();
+        const clean = this.$('#unsaved-banner').hidden;
+        action();
+        const flagged = clean && !this.$('#unsaved-banner').hidden && !this.$('#settings-tab-statuses .settings-tab-dot').hidden;
+        this.$('#discard-settings').click(); this.app.settings.showSettingsTab('statuses');
+        return !flagged;
+      }).map(([name]) => name);
+      check(!unflaggedLabels.length, unflaggedLabels.length ? `Label actions not flagged at once: ${unflaggedLabels.join(', ')}` : 'Label actions flag the unsaved change without waiting for another event');
       this.app.settings.showSettingsTab('columns');
       this.$('#columns-editor [data-column-visible="highlight"]').click();
       await new Promise(resolve => setTimeout(resolve));
@@ -2393,6 +2434,14 @@ export class SmokeTests extends Component {
       this.$('#reset-columns').click();
       await new Promise(resolve => setTimeout(resolve));
       check(!this.state.settingsDraft.taskColumns.find(column => column.id === 'highlight').visible && this.$('#unsaved-banner').hidden, 'Default columns are restored');
+      const listColumnActions = [() => this.$('#columns-editor [data-column-visible="highlight"]').click(), () => this.$('#columns-editor [data-column-pin="code"]').click(), () => this.$('#columns-editor [data-column-move="code:1"]').click()];
+      check(listColumnActions.every(action => {
+        this.app.settings.refreshSettingsState();
+        action();
+        const flagged = !this.$('#unsaved-banner').hidden && !this.$('#settings-tab-columns .settings-tab-dot').hidden;
+        this.$('#reset-columns').click();
+        return flagged && this.$('#unsaved-banner').hidden;
+      }), 'Editing the list columns flags the unsaved change without waiting for another event');
       this.app.settings.showSettingsTab('fonts');
       const rootSize = id => document.documentElement.style.getPropertyValue(`--fs-${id}`);
       const fontPx = element => parseFloat(getComputedStyle(element).fontSize);

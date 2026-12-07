@@ -4,8 +4,8 @@ import { Component } from '../core/Component.js';
 export class SettingsView extends Component {
   // Every full redraw starts a new draft, so SettingsPage draws the page again from scratch.
   generation = 0;
-  // Markup of the panels their controllers still write; null until the theme and icons of the new draw are applied.
-  sections = null;
+  // False from a new draft until its theme and icons are applied: SettingsPage draws nothing meanwhile.
+  ready = false;
   prepareSettings() {
     this.state.settingsDraft = structuredClone(this.state.data.settings);
     this.state.settingsBase = structuredClone(this.state.data.settings);
@@ -15,19 +15,18 @@ export class SettingsView extends Component {
     this.state.settingsDraft.taskColumns = this.configuredColumns('tasks', this.state.settingsDraft);
     this.state.settingsDraft.issueColumns = this.configuredColumns('issues', this.state.settingsDraft);
     this.state.settingsDirty = null;
-    this.sections = null;
+    this.ready = false;
   }
-  // Written outside React rendering: these panels may draw parts of them with ViewRoot.markup.
-  prepareSections() {
-    this.sections = { taskLayout: this.app.taskLayout.taskLayoutPanel(), customColumns: this.app.customColumns.customColumnsPanel() };
+  // The theme and icons of the new draw are applied: the page is drawn again for the new draft.
+  startDraw() {
+    this.ready = true;
     this.generation++;
   }
-  // Runs after the page is drawn: the controllers fill and wire the parts they still draw as markup.
+  // Runs after the page is drawn: the controllers fill and wire the parts they still draw outside React.
   wireSettings() {
     this.app.settings.showSettingsTab(this.state.settingsTab);
     this.app.optionLists.drawOptionLists(); this.app.themes.drawThemes(); this.app.fontSettings.wireFontSizes();
     this.app.packs.wire();
-    this.app.columnEditor.columnEditor(this.$('#columns-editor'), this.state.settingsDraft.taskColumns, 'tasks', this.state.settingsDraft);
     this.app.customColumns.wireCustomColumns();
     // Native listeners also see events from markup that a handler replaced before the event reached the page.
     // For real input they measure before React handles the event at its root, so the React actions that change the draft measure again themselves.
@@ -75,7 +74,7 @@ export class SettingsView extends Component {
     this.app.settings.refreshSettingsState();
   };
   searchThemes = event => { this.state.themeQuery = event.target.value; this.app.themes.drawThemeChoices(); };
-  resetColumns = () => { this.state.settingsDraft.taskColumns.splice(0, this.state.settingsDraft.taskColumns.length, ...this.configuredColumns('tasks', this.state.settingsDraft, [])); this.app.columnEditor.columnEditor(this.$('#columns-editor'), this.state.settingsDraft.taskColumns, 'tasks', this.state.settingsDraft); this.app.settings.refreshSettingsState(); };
+  resetColumns = () => { this.state.settingsDraft.taskColumns.splice(0, this.state.settingsDraft.taskColumns.length, ...this.configuredColumns('tasks', this.state.settingsDraft, [])); this.app.columnEditor.drawColumnEditors(); this.app.settings.refreshSettingsState(); };
   openBrowser = this.app.notifier.action(() => this.app.toolbar.openBrowserAccess());
   copyBrowserAccess = this.app.notifier.action(async () => {
     await this.workspaceApi.browserAccess('copy', this.state.activeOrganizationId);

@@ -38,7 +38,7 @@ export class AppShell extends Component {
     if (this.state.view === 4) this.app.settingsView.prepareSettings();
     this.#applyTheme();
     this.#prepareChrome();
-    if (this.state.view === 4) this.app.settingsView.prepareSections();
+    if (this.state.view === 4) this.app.settingsView.startDraw();
     this.app.view.update();
     if (this.state.view === 4) this.app.settingsView.wireSettings();
   }
