@@ -865,6 +865,7 @@ When publishing, the script refuses to reuse a tagged version for different sour
 
 | Version | Changes |
 | --- | --- |
+| **4.4.1** | Build toolchain security updates: cross-spawn 7.1.2 and tar 7.5.24 close the critical and the fixable npm audit advisories of the packaging tools; the app itself still has no vulnerable runtime dependencies |
 | **4.4.0** | Lists, boards and the sidebar use Fluent UI 9: the organization switcher, column filter bar, issue, view, group, to-do, guide and milestone actions, search boxes and to-do checklists are Fluent controls with the Orbit themes; table selection boxes and column sort and filter buttons are drawn like Fluent checkboxes and subtle buttons without slowing down long tables |
 | **4.3.0** | Every settings tab and the form designer use Fluent UI 9 fields, drop-downs, switches, checkboxes and buttons with the Orbit themes; the logo crop, text-size presets, label counters, tag list spacing and the update section separator are aligned in light and dark themes. Updated Italian translations |
 | **4.2.0** | Top bar, page headings, list toolbars, the bulk-action bar and the highlighter use Fluent UI 9 buttons, search boxes, drop-downs and checkboxes; the highlight menu, tag menu, color picker and notifications are drawn as Fluent surfaces with the Orbit theme tokens, and keyboard focus rings stay inside their chips |
