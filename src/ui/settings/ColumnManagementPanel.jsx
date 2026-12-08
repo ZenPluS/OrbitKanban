@@ -1,9 +1,14 @@
 // Column management: the definitions of both lists, restoring deleted default columns, adding columns and the visible issue columns.
 import { useState } from 'react';
+import { Checkbox, Select } from '@fluentui/react-components';
 import { ColumnCleanup, ColumnSchema, ColumnValidator, PlatformLinks, RequiredFields, TaskLayout } from '../shared.js';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
+import { DangerButton } from '../kit/DangerButton.jsx';
 import { DragHandle } from '../kit/DragHandle.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { ColumnList } from '../columns/ColumnList.jsx';
 import { useSortable } from '../columns/useSortable.js';
 
@@ -70,13 +75,13 @@ function ColumnDefinition({ kind, field, schema, placed }) {
     <article className="custom-definition" data-field-id={field.id} data-builtin={field.builtin ? '' : undefined}>
       <DragHandle name={name} />
       <div className="custom-definition-fields">
-        {field.builtin ? <strong>{name}</strong> : <label className="field">{t("Column name")}<input data-field-name="" maxLength="60" defaultValue={name} onInput={rename} /></label>}
+        {field.builtin ? <strong>{name}</strong> : <FieldBox label={t("Column name")} controlId={`column-name-${kind}-${field.id}`}><TextInput id={`column-name-${kind}-${field.id}`} data-field-name="" maxLength={60} autoComplete="off" defaultValue={name} onInput={rename} /></FieldBox>}
         <span className="muted">{t(app.columns.fieldTypeNames[field.type]) + (field.type === 'child' ? ' · ' + fill("Filled from {0}", schema.find(item => item.id === field.source)?.name || '—') : '')}</span>
         <RequiredControl kind={kind} field={field} placed={placed} />
-        {choice && <button type="button" className="button small" data-goto-settings-tab={field.catalog || `choice-${kind}-${field.id}`}>{t("Manage labels and colors")}</button>}
+        {choice && <BarButton data-goto-settings-tab={field.catalog || `choice-${kind}-${field.id}`} icon={<Icon name="palette" />}>{t("Manage labels and colors")}</BarButton>}
         {field.type === 'platform' && <PlatformTemplate field={field} />}
       </div>
-      <button type="button" className="button small danger" data-delete-field="" onClick={remove}>{t("Delete")}</button>
+      <DangerButton data-delete-field="" aria-label={`${t("Delete")}: ${name}`} onClick={remove}>{t("Delete")}</DangerButton>
     </article>
   );
 }
@@ -92,7 +97,7 @@ function RequiredControl({ kind, field, placed }) {
   };
   return (
     <>
-      <label className="toggle-label required-toggle" title={allowed ? undefined : t("This field cannot be required.")}><input type="checkbox" data-field-required="" checked={on} disabled={!allowed} onChange={toggle} />{' ' + t("Required")}</label>
+      <Checkbox className="required-toggle" root={{ title: allowed ? undefined : t("This field cannot be required.") }} data-field-required="" checked={on} disabled={!allowed} onChange={toggle} label={t("Required")} />
       {on && placed && !placed.has(field.id) && <small className="required-off"><Icon name="warning" />{t("not on the form: not checked")}</small>}
     </>
   );
@@ -107,13 +112,14 @@ function PlatformTemplate({ field }) {
     app.view.refresh('settings-custom-columns'); app.settings.refreshSettingsState();
   };
   return (
-    <label className="field platform-template">{t("Link template")}
-      <input data-field-template="" maxLength="2000" spellCheck="false" autoComplete="off" inputMode="url" placeholder="https://tickets.example.com/browse/{code}" defaultValue={field.template || ''} onInput={edit} />
-      <small>{t("Put {code} where the code entered in the task goes. Leave empty to enter full links.")}</small>
+    <div className="platform-template">
+      <FieldBox label={t("Link template")} controlId={`link-template-${field.id}`} hint={t("Put {code} where the code entered in the task goes. Leave empty to enter full links.")}>
+        <TextInput id={`link-template-${field.id}`} data-field-template="" maxLength={2000} spellCheck="false" autoComplete="off" inputMode="url" placeholder="https://tickets.example.com/browse/{code}" defaultValue={field.template || ''} onInput={edit} />
+      </FieldBox>
       <span className={`portal-preview${preview.invalid ? ' invalid' : ''}`} data-template-preview="" aria-live="polite">
         {preview.url ? <>{`${t("Preview with")} `}<strong>{preview.sample}</strong>{': '}<a className="portal-link" href={preview.url} data-open-url="">{preview.url}<Icon name="external" /></a></> : preview.text}
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -127,7 +133,7 @@ function RestoreColumns({ kind }) {
   return (
     <div id={`restore-columns-${kind}`} className="storage-actions">
       {ColumnSchema.BUILTIN_FIELDS[kind].filter(field => !app.customColumns.hasColumn(field.id, kind, state.settingsDraft)).map(field => (
-        <button type="button" className="button small" key={field.id} data-restore-column={field.id} onClick={() => restore(field.id)}><Icon name="reset" />{t("Restore column") + ': ' + t(field.name)}</button>
+        <BarButton key={field.id} data-restore-column={field.id} icon={<Icon name="reset" />} onClick={() => restore(field.id)}>{t("Restore column") + ': ' + t(field.name)}</BarButton>
       ))}
     </div>
   );
@@ -150,10 +156,10 @@ function AddColumnForm({ kind }) {
   };
   return (
     <form className="custom-add-form" data-add-field={kind} onSubmit={add}>
-      <label className="field">{t("Column name")}<input name="name" maxLength="60" required /></label>
-      <label className="field">{t("Type")}<select name="type" onChange={chooseType}>{app.customColumns.addableTypes(kind).map(type => <option key={type} value={type}>{t(app.columns.fieldTypeNames[type])}</option>)}</select></label>
-      {kind === 'tasks' && <label className="field" data-child-name="" hidden={!reference}>{t("Successors column name")}<input name="childName" maxLength="60" placeholder={t("Successors")} /></label>}
-      <button type="submit" className="button">{t("Add column")}</button>
+      <FieldBox label={t("Column name")} controlId={`new-column-name-${kind}`}><TextInput id={`new-column-name-${kind}`} name="name" maxLength={60} autoComplete="off" required /></FieldBox>
+      <FieldBox label={t("Type")} controlId={`new-column-type-${kind}`}><Select id={`new-column-type-${kind}`} name="type" onChange={chooseType}>{app.customColumns.addableTypes(kind).map(type => <option key={type} value={type}>{t(app.columns.fieldTypeNames[type])}</option>)}</Select></FieldBox>
+      {kind === 'tasks' && <FieldBox label={t("Successors column name")} controlId="new-column-child-tasks" data-child-name="" hidden={!reference}><TextInput id="new-column-child-tasks" name="childName" maxLength={60} autoComplete="off" placeholder={t("Successors")} /></FieldBox>}
+      <BarButton type="submit" icon={<Icon name="column-plus" />}>{t("Add column")}</BarButton>
     </form>
   );
 }

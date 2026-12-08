@@ -1,9 +1,15 @@
 // Themes panel: gallery search, theme creation, the gallery and the editor of the chosen theme.
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Select } from '@fluentui/react-components';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 import { ColorControl } from '../kit/ColorControl.jsx';
+import { DangerButton } from '../kit/DangerButton.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { FileButton } from '../kit/FileButton.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { classes } from '../kit/classes.js';
 
 function ThemeChoice({ theme, chosen }) {
@@ -43,22 +49,24 @@ function ThemeEditor({ theme }) {
   return (
     <div className="theme-edit">
       <h3 className="theme-edit-title">{t("Edit theme")}</h3>
-      <label className="field">{t("Theme name")}<input id="theme-name" value={theme.name} onChange={event => themes.renameTheme(theme, event.target.value)} /></label>
+      <FieldBox label={t("Theme name")} controlId="theme-name"><TextInput id="theme-name" autoComplete="off" value={theme.name} onChange={event => themes.renameTheme(theme, event.target.value)} /></FieldBox>
       <div className="theme-colors">{themes.themeFields.map(([key, label]) => (
         <div className="theme-color-field" key={key}><span>{t(label)}</span><ColorControl color={theme[key]} label={t(label)} showValue data-theme-color={key} onColor={color => themes.setThemeColors(theme, { [key]: color })} /></div>
       ))}</div>
       <div className="image-picker">
-        <label className="field">{t("Generate 4 colors from an image")}<input id="theme-image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" disabled={loading} onChange={loadImage} /></label>
+        <FieldBox label={t("Generate 4 colors from an image")} labelId="theme-image-label" controlId="theme-image-file-button">
+          <FileButton id="theme-image-file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" disabled={loading} labelId="theme-image-label" icon={<Icon name="import" />} onChange={loadImage}>{t("Choose image…")}</FileButton>
+        </FieldBox>
         <p className="muted">{t("Upload an image: background, surfaces, text and accent are extracted and assigned automatically. You can then adjust them with the color controls. Transparency is shown on white. Colors are adjusted as little as possible to meet WCAG AA contrast.")}</p>
         {/* loadThemeImage shows the canvas once an image is drawn in it. */}
         <canvas id="theme-image-canvas" ref={canvas} hidden role="img" aria-label={t("Image used to automatically generate the four theme colors")} onClick={pickColor} />
-        <label className="field">{t("Optional adjustment: color to sample with a click")}<select id="theme-image-target" ref={target}>{themes.themeFields.map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</select></label>
+        <FieldBox label={t("Optional adjustment: color to sample with a click")} controlId="theme-image-target"><Select id="theme-image-target" ref={target}>{themes.themeFields.map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}</Select></FieldBox>
         <output id="theme-image-result" aria-live="polite">{result ?? t("The image stays local and is not saved: only colors are stored in the theme.")}</output>
       </div>
       <small className="muted">{t("Live preview: the theme is applied to the app immediately. Save settings to keep it, otherwise the previous one remains.")}</small>
       {themes.themePresets.has(theme.id)
-        ? <button className="button small" id="reset-theme" onClick={() => themes.resetTheme(theme)}>{t("Restore theme preset")}</button>
-        : <button className="button small" id="delete-theme" onClick={() => themes.deleteTheme(theme)}>{t("Delete theme")}</button>}
+        ? <BarButton id="reset-theme" className="theme-edit-action" icon={<Icon name="reset" />} onClick={() => themes.resetTheme(theme)}>{t("Restore theme preset")}</BarButton>
+        : <DangerButton id="delete-theme" className="theme-edit-action" onClick={() => themes.deleteTheme(theme)}>{t("Delete theme")}</DangerButton>}
     </div>
   );
 }
@@ -81,12 +89,12 @@ export function ThemesPanel() {
     <section className="panel settings-section" id="themes-panel">
       <div className="themes-heading">
         <div><h2>{t("Themes & atmosphere")}</h2><p className="section-description">{t("Choose a palette or create your own.")}</p></div>
-        <button className="button" id="add-theme" onClick={settingsView.addTheme}><Icon name="plus" />{t("Create theme")}</button>
+        <BarButton id="add-theme" icon={<Icon name="plus" />} onClick={settingsView.addTheme}>{t("Create theme")}</BarButton>
       </div>
       <div className="themes-layout">
         <div className="theme-browser">
           <div className="theme-toolbar">
-            <label className="theme-search"><span aria-hidden="true"><Icon name="search" /></span><input type="search" id="theme-search" placeholder={t("Search themes…")} aria-label={t("Search themes")} autoComplete="off" spellCheck="false" defaultValue={query} onInput={settingsView.searchThemes} /></label>
+            <TextInput className="theme-search-field" type="search" id="theme-search" placeholder={t("Search themes…")} aria-label={t("Search themes")} autoComplete="off" spellCheck="false" defaultValue={query} contentBefore={<Icon name="search" />} onInput={settingsView.searchThemes} />
             <span className="theme-count" id="theme-count" aria-live="polite">{searched ? `${draft.themes.filter(item => item.name.toLocaleLowerCase().includes(searched)).length} / ${count}` : count}</span>
           </div>
           <div className="theme-gallery" id="theme-list"><ThemeGallery /></div>

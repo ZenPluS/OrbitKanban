@@ -1,10 +1,13 @@
 // Label settings: one section per choice column (statuses, urgencies, tags, highlights and custom selects) with its labels, colors and order.
 import { useMemo } from 'react';
+import { Button, ToggleButton } from '@fluentui/react-components';
 import { ColumnSchema, Limits } from '../shared.js';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 import { ColorControl } from '../kit/ColorControl.jsx';
 import { DragHandle } from '../kit/DragHandle.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { useSortable } from '../columns/useSortable.js';
 
 const limitOf = key => key === 'highlights' ? Limits.HIGHLIGHT_LIMIT : Limits.TAG_LIMIT;
@@ -30,7 +33,7 @@ export function ChoicePanels() {
             <p className="section-description">{t("Manage labels, colors and order. Deleted labels are removed from rows when settings are saved; single choices become unassigned.")}</p>
             {tab.field.id === 'status' && tab.field.builtin && <p className="section-description">{t("This order becomes the kanban order. Use the star to highlight tasks with this status.")}</p>}
             <OptionList tab={tab} list={list} />
-            <button type="button" className="button" data-add-choice={tab.id} data-add-option={tab.field.builtin ? tab.id : undefined} disabled={list.length >= limitOf(tab.id)} onClick={add}><Icon name="plus" />{t("Add label")}</button>
+            <BarButton data-add-choice={tab.id} data-add-option={tab.field.builtin ? tab.id : undefined} disabled={list.length >= limitOf(tab.id)} icon={<Icon name="plus" />} onClick={add}>{t("Add label")}</BarButton>
           </section>
         );
       })}
@@ -62,12 +65,12 @@ function OptionList({ tab, list }) {
           <DragHandle name={item.name} />
           <span className="order-number">{String(index + 1).padStart(2, '0')}</span>
           <ColorControl color={item.color} label={item.name} data-color={`${key}:${item.id}`} onColor={value => recolor(item, value)} />
-          <input className="option-name" aria-label={t("Option name")} maxLength="60" data-option-name={`${key}:${item.id}`} defaultValue={item.name} onInput={event => rename(item, event.target.value)} />
+          <TextInput className="option-name" aria-label={t("Option name")} maxLength={60} autoComplete="off" data-option-name={`${key}:${item.id}`} defaultValue={item.name} onInput={event => rename(item, event.target.value)} />
           <span className="option-usage" title={t("Rows with this label")}>{usage.get(item.id) || 0}</span>
-          {key === 'statuses' && <button className={`icon-button star ${item.highlight ? 'selected' : ''}`} data-highlight={item.id} title={t("Highlight tasks with this status")} aria-pressed={String(item.highlight)} onClick={() => toggleHighlight(item)}><Icon name={item.highlight ? 'star' : 'star-line'} /></button>}
-          <button className="icon-button" data-move={`${key}:${item.id}:-1`} disabled={index === 0} title={t("Move up")} onClick={() => move(index, -1)}><Icon name="arrow-up" /></button>
-          <button className="icon-button" data-move={`${key}:${item.id}:1`} disabled={index === list.length - 1} title={t("Move down")} onClick={() => move(index, 1)}><Icon name="arrow-down" /></button>
-          <button className="icon-button delete-option" data-remove={`${key}:${item.id}`} title={t("Delete option")} onClick={() => remove(item)}><Icon name="close" /></button>
+          {key === 'statuses' && <ToggleButton type="button" appearance="subtle" className="star" data-highlight={item.id} checked={Boolean(item.highlight)} title={t("Highlight tasks with this status")} aria-label={`${t("Highlight tasks with this status")}: ${item.name}`} icon={<Icon name={item.highlight ? 'star' : 'star-line'} />} onClick={() => toggleHighlight(item)} />}
+          <Button type="button" appearance="subtle" data-move={`${key}:${item.id}:-1`} disabled={index === 0} title={t("Move up")} aria-label={`${t("Move up")}: ${item.name}`} icon={<Icon name="arrow-up" />} onClick={() => move(index, -1)} />
+          <Button type="button" appearance="subtle" data-move={`${key}:${item.id}:1`} disabled={index === list.length - 1} title={t("Move down")} aria-label={`${t("Move down")}: ${item.name}`} icon={<Icon name="arrow-down" />} onClick={() => move(index, 1)} />
+          <Button type="button" appearance="subtle" className="delete-option" data-remove={`${key}:${item.id}`} title={t("Delete option")} aria-label={`${t("Delete option")}: ${item.name}`} icon={<Icon name="close" />} onClick={() => remove(item)} />
         </div>
       )) : <p className="muted option-empty">{t("No labels. Add one to get started.")}</p>}
     </div>

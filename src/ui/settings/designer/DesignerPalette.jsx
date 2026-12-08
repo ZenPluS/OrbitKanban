@@ -1,6 +1,8 @@
 // Field list of the form designer: search, "not on the form" filter, the fields with their state and the section components.
+import { Checkbox } from '@fluentui/react-components';
 import { useApp, useText } from '../../view/AppContext.js';
 import { Icon } from '../../view/Icon.jsx';
+import { TextInput } from '../../kit/TextInput.jsx';
 import { DesignerPaletteField } from './DesignerPaletteField.jsx';
 
 export function DesignerPalette({ session }) {
@@ -10,8 +12,9 @@ export function DesignerPalette({ session }) {
   return (
     <aside className="designer-palette" aria-labelledby="designer-fields-title">
       <div className="designer-palette-head"><h3 id="designer-fields-title">{t("Fields")}</h3><span className="tiny-count" id="designer-field-count">{`${placed.size}/${session.fields.length}`}</span></div>
-      <label className="designer-search"><span aria-hidden="true"><Icon name="search" /></span><input type="search" id="designer-search" placeholder={t("Search fields…")} aria-label={t("Search fields…")} autoComplete="off" spellCheck={false} onChange={event => designer.filterPalette(event.target.value)} /></label>
-      <label className="toggle-label"><input type="checkbox" id="designer-unused" onChange={event => designer.showUnusedOnly(event.target.checked)} />{` ${t("Only fields not on the form")}`}</label>
+      <TextInput className="designer-search" type="search" id="designer-search" placeholder={t("Search fields…")} aria-label={t("Search fields…")} autoComplete="off" spellCheck="false" defaultValue={session.paletteQuery} contentBefore={<Icon name="search" />}
+        onInput={event => designer.filterPalette(event.currentTarget.value)} />
+      <Checkbox className="designer-unused" id="designer-unused" defaultChecked={session.unusedOnly} label={t("Only fields not on the form")} onChange={event => designer.showUnusedOnly(event.currentTarget.checked)} />
       <ul className="designer-field-list" id="designer-fields" aria-labelledby="designer-fields-title">
         {shown.length ? shown.map(field => <DesignerPaletteField key={field.id} field={field} placed={placed.has(field.id)} required={session.required(field.id)} selected={selection.type === 'field' && selection.id === field.id} />)
           : <li className="muted designer-palette-empty">{t(needle ? "No results." : "All fields are on the form.")}</li>}

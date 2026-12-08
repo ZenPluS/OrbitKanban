@@ -5,7 +5,8 @@ import { useApp, useText } from '../view/AppContext.js';
 import { FieldBox } from '../kit/FieldBox.jsx';
 import { requiredProps } from './FieldProps.js';
 
-const COMMANDS = [
+// Formatting commands with their names and button faces, also drawn by the form designer's preview of the editor.
+export const RICH_COMMANDS = [
   ['bold', "Bold", t => <b>{t("B")}</b>],
   ['italic', "Italic", t => <i>{t("I")}</i>],
   ['underline', "Underline", t => <u>{t("U")}</u>],
@@ -33,7 +34,7 @@ function RichArea({ id, html, box, disabled, toolbarHidden, placeholder }) {
   return (
     <div className="rich-editor">
       <Toolbar size="small" className="rich-toolbar" data-editor={id} aria-label={t("Formatting")} hidden={toolbarHidden}>
-        {COMMANDS.map(([command, title, face]) => (
+        {RICH_COMMANDS.map(([command, title, face]) => (
           <ToolbarButton key={command} type="button" data-command={command} title={t(title)} aria-label={t(title)} disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => run(command)}>{face(t)}</ToolbarButton>
         ))}
       </Toolbar>

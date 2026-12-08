@@ -1,6 +1,7 @@
 // Settings section that exports the organization in separate files and imports them back.
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 
 export function OrganizationTransferPanel() {
   const app = useApp(), { state, transfer, plural } = app, { t, fill } = useText();
@@ -25,7 +26,7 @@ export function OrganizationTransferPanel() {
         </button>
       ))}</div>
       <div className="storage-actions">
-        <button type="button" className="button primary" id="import-organization" onClick={transfer.chooseImportFile}><Icon name="import" />{t("Import from file")}…</button>
+        <BarButton appearance="primary" id="import-organization" icon={<Icon name="import" />} onClick={transfer.chooseImportFile}>{t("Import from file")}…</BarButton>
         <input type="file" id="organization-file" accept=".json,application/json" hidden onChange={transfer.readImportFile} />
         <span className="transfer-hint">{t("Choose a file exported by OrbitKanban: before applying it you can decide which parts to import and where.")}</span>
       </div>

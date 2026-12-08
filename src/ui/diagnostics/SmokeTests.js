@@ -20,6 +20,16 @@ export class SmokeTests extends Component {
       const typeInto = (element, value) => { writeValue(element, value); element.dispatchEvent(new Event('input', { bubbles: true })); };
       const changeTo = (element, value) => { typeInto(element, value); element.dispatchEvent(new Event('change', { bubbles: true })); };
       const setChecked = (element, checked) => { if (element.checked !== checked) element.click(); };
+      // Fluent's brand color where the element is drawn: primary buttons are filled with it.
+      const brandOf = element => {
+        const probe = document.createElement('i');
+        probe.style.color = 'var(--colorBrandBackground)';
+        element.after(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      };
+      const isPrimary = element => getComputedStyle(element).backgroundColor === brandOf(element);
       const tick = () => new Promise(resolve => setTimeout(resolve));
       const invalidAttachment = () => {
         const files = new DataTransfer();
@@ -538,7 +548,8 @@ export class SmokeTests extends Component {
         const attachmentResizeWorks = onForm('attachments')?.style.gridColumn.includes('span 2');
         change(inDesigner('#designer-field-section'), attachmentsSection);
         check(attachmentsSection && inDesigner('[data-palette-field="attachments"]') && inDesigner('[data-designer-field="attachments"] .designer-attachment-preview') && attachmentResizeWorks && onForm('attachments')?.closest(`[data-designer-section="${attachmentsSection}"]`), 'Attachments can be moved and resized in the task form designer');
-        check(!inDesigner('#designer-apply') && inDesigner('#designer-save.primary') && inDesigner('.designer-tools').querySelectorAll('.button.primary').length === 1, 'The designer offers a single save action');
+        const primaryTools = [...inDesigner('.designer-tools').querySelectorAll('button')].filter(isPrimary);
+        check(!inDesigner('#designer-apply') && primaryTools.length === 1 && primaryTools[0].id === 'designer-save', 'The designer offers a single save action');
         const search = inDesigner('#designer-search'), codeItem = onForm('code');
         search.focus(); change(search, inDesigner('[data-palette-field="code"] .designer-palette-name').firstChild.textContent);
         const filtered = designer.querySelectorAll('[data-palette-field]').length, searchKeptFocus = document.activeElement === search;
@@ -2270,16 +2281,8 @@ export class SmokeTests extends Component {
         this.app.updates.adoptUpdateState({ ...testState, phase: 'available' });
         check(visible('#update-download') && !this.$('#update-download').disabled && !visible('#update-install') && this.$('#update-install').disabled && !this.$('#update-check').disabled, 'Available update offers download but not install');
         check(visible('#update-notice') && visible('#update-badge') && this.$('#update-notice-title').textContent.includes('99.0.0') && this.$('#update-notice .update-notice-copy').getAttribute('role') === 'status', 'Detected updates display a persistent accessible notification and a top-bar badge');
-        const brandOf = element => {
-          const probe = document.createElement('i');
-          probe.style.color = 'var(--colorBrandBackground)';
-          element.after(probe);
-          const color = getComputedStyle(probe).color;
-          probe.remove();
-          return color;
-        };
         const noticeAction = this.$('#update-notice-open');
-        check(parseFloat(getComputedStyle(this.$('#update-notice')).borderLeftWidth) >= 4 && getComputedStyle(noticeAction).backgroundColor === brandOf(noticeAction) && this.$('#update-badge .update-badge-label').textContent.includes('99.0.0'), 'Update alerts have an accent border, a primary action and a labeled version badge');
+        check(parseFloat(getComputedStyle(this.$('#update-notice')).borderLeftWidth) >= 4 && isPrimary(noticeAction) && this.$('#update-badge .update-badge-label').textContent.includes('99.0.0'), 'Update alerts have an accent border, a primary action and a labeled version badge');
         this.state.view = 0; this.app.shell.render();
         check(visible('#update-notice') && visible('#update-badge'), 'Update notifications remain visible outside settings and across view changes');
         this.$('#update-notice-dismiss').click();
@@ -2298,7 +2301,7 @@ export class SmokeTests extends Component {
         check(this.$('#update-badge .update-badge-label').textContent.includes('99.0.1'), 'The prominent update badge tracks the newly detected version');
         this.$('#update-notice-open').click(); await tick();
         this.app.updates.adoptUpdateState({ ...testState, phase: 'downloading', percent: 42 });
-        check(visible('#update-progress') && this.$('#update-progress').value === 42 && this.$('#update-check').disabled && this.$('#update-auto').disabled && !visible('#update-download') && !visible('#update-install'), 'Download progress is accessible and blocks duplicate actions');
+        check(visible('#update-progress') && this.$('#update-progress').getAttribute('aria-valuenow') === '42' && this.$('#update-check').disabled && this.$('#update-auto').disabled && !visible('#update-download') && !visible('#update-install'), 'Download progress is accessible and blocks duplicate actions');
         this.app.updates.adoptUpdateState({ ...testState, phase: 'ready' });
         check(visible('#update-install') && !this.$('#update-install').disabled && !visible('#update-download') && !visible('#update-progress'), 'Only verified downloads offer install and restart');
         const updateApi = this.app.updates.workspaceApi;
@@ -2506,10 +2509,10 @@ export class SmokeTests extends Component {
         const input = this.$(`#font-size-${id}`);
         return Number(input.min) === min && Number(input.max) === max && Number(input.step) === Typography.FONT_SIZE_STEP && Number(input.value) === this.state.data.settings.fontSizes[id] && rootSize(id) === String(this.state.data.settings.fontSizes[id] / 100);
       }) && document.querySelectorAll('#font-size-panel .font-sample[inert]').length === Typography.FONT_SIZE_PARTS.length, "Text size is configurable per section with limits and previews");
-      const tableSampleSize = fontPx(this.$('.font-sample[data-part="tables"] .code-link')), baseSampleSize = fontPx(this.$('.font-sample[data-part="base"] .button'));
+      const tableSampleSize = fontPx(this.$('.font-sample[data-part="tables"] .code-link')), baseSampleSize = fontPx(this.$('.font-sample[data-part="base"] .fui-Button'));
       const navSize = fontPx(this.$('.sidebar .nav-button')), topbarSize = fontPx(this.$('.topbar'));
       await setFontSize('tables', 130);
-      check(rootSize('tables') === '1.3' && Math.abs(fontPx(this.$('.font-sample[data-part="tables"] .code-link')) - tableSampleSize * 1.3) < 0.1 && fontPx(this.$('.font-sample[data-part="base"] .button')) === baseSampleSize && this.$('#font-size-tables-value').textContent === '130%' && !this.$('#unsaved-banner').hidden && this.state.data.settings.fontSizes.tables === 100, 'Table size preview applies immediately only to the table area');
+      check(rootSize('tables') === '1.3' && Math.abs(fontPx(this.$('.font-sample[data-part="tables"] .code-link')) - tableSampleSize * 1.3) < 0.1 && fontPx(this.$('.font-sample[data-part="base"] .fui-Button')) === baseSampleSize && this.$('#font-size-tables-value').textContent === '130%' && !this.$('#unsaved-banner').hidden && this.state.data.settings.fontSizes.tables === 100, 'Table size preview applies immediately only to the table area');
       await setFontSize('tables', 400);
       check(this.state.settingsDraft.fontSizes.tables === 150 && this.$('#font-size-tables').value === '150' && rootSize('tables') === '1.5', "Text size is capped at the allowed maximum");
       this.$('[data-font-preset="85"]').click();

@@ -2,6 +2,7 @@
 import { Fragment } from 'react';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 
 export function UnsavedBanner() {
   const app = useApp(), { state, settings, settingsView } = app, { t } = useText();
@@ -20,8 +21,8 @@ export function UnsavedBanner() {
         </span>
       </div>
       <div className="unsaved-actions">
-        <button type="button" className="button small" id="discard-settings" onClick={settingsView.discard}>{t("Discard changes")}</button>
-        <button type="button" className="button primary small" id="save-settings-inline" onClick={settingsView.save}>{t("Save")}</button>
+        <BarButton id="discard-settings" onClick={settingsView.discard}>{t("Discard changes")}</BarButton>
+        <BarButton appearance="primary" id="save-settings-inline" onClick={settingsView.save}>{t("Save")}</BarButton>
       </div>
     </div>
   );

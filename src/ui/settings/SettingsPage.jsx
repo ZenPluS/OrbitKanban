@@ -2,6 +2,7 @@
 import { Common } from '../shared.js';
 import { useApp, useText } from '../view/AppContext.js';
 import { PageHeading } from '../kit/PageHeading.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 import { SettingsNav } from './SettingsNav.jsx';
 import { UnsavedBanner } from './UnsavedBanner.jsx';
 import { OrganizationsPanel } from './OrganizationsPanel.jsx';
@@ -40,7 +41,7 @@ function SettingsContent() {
   return (
     <div id="settings-page" onClick={openTab}>
       <PageHeading title={t("Settings")} subtitle="Names, workflows and colors. Configure your workspace and take it anywhere.">
-        <button className="button primary" id="save-settings" onClick={settingsView.save}>{t("Save settings")}</button>
+        <BarButton appearance="primary" id="save-settings" onClick={settingsView.save}>{t("Save settings")}</BarButton>
       </PageHeading>
       <UnsavedBanner />
       <div className="info-banner"><strong>{Common.APP_NAME}</strong>{t(" · Organization configuration: ")}<strong>{organization.name}</strong><br />{t("Organization settings apply only to the selected organization. App & updates applies to this portable copy.")}</div>

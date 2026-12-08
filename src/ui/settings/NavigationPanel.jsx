@@ -1,10 +1,14 @@
 // Navigation panel: sidebar position, then the sections of the sidebar with their names, saved views and order, and the form that adds one.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Button, Select } from '@fluentui/react-components';
 import { NavigationSections } from '../shared.js';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 import { DragHandle } from '../kit/DragHandle.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 
 const ROW_TEXT = { views: "All views", groups: "All groups", todos: "All cards" };
 
@@ -71,10 +75,9 @@ export function NavigationPanel() {
       <h2>{t("Navigation")}</h2>
       <p className="section-description">{t("Choose the sections of the sidebar, their names and their order. Guide and Settings always stay at the bottom.")}</p>
       <div className="form-grid">
-        <label className="field">{t("Sidebar position")}
-          <select id="sidebar-position" defaultValue={state.settingsDraft.sidebarPosition ?? 'left'} onChange={position}><option value="left">{t("Left")}</option><option value="right">{t("Right")}</option></select>
-          <small>{t("Saved for this organization and applied when you save settings.")}</small>
-        </label>
+        <FieldBox label={t("Sidebar position")} controlId="sidebar-position" hint={t("Saved for this organization and applied when you save settings.")}>
+          <Select id="sidebar-position" defaultValue={state.settingsDraft.sidebarPosition ?? 'left'} onChange={position}><option value="left">{t("Left")}</option><option value="right">{t("Right")}</option></Select>
+        </FieldBox>
       </div>
       <div className="section-list" id="section-list" ref={listRef}>
         {list.map((section, index) => {
@@ -84,13 +87,13 @@ export function NavigationPanel() {
               <DragHandle name={section.name} />
               <span className="order-number">{String(index + 1).padStart(2, '0')}</span>
               <span className="section-type" title={name}><span className="section-type-icon" aria-hidden="true"><Icon name={app.sections.iconName(section.type)} /></span><span className="section-type-name">{name}</span></span>
-              <input className="option-name" aria-label={t("Section name")} maxLength={60} required data-section-name={section.id} defaultValue={section.name} onInput={event => rename(section, event)} />
+              <TextInput className="option-name" aria-label={t("Section name")} maxLength={60} required autoComplete="off" data-section-name={section.id} defaultValue={section.name} onInput={event => rename(section, event)} />
               {NavigationSections.FILTERABLE.includes(section.type)
-                ? <select className="section-view" data-section-view={section.id} aria-label={fill("Saved view of {0}", section.name)} defaultValue={section.viewId} onChange={event => chooseView(section, event)}><ViewOptions views={views} /></select>
+                ? <Select className="section-view" data-section-view={section.id} aria-label={fill("Saved view of {0}", section.name)} defaultValue={section.viewId} onChange={event => chooseView(section, event)}><ViewOptions views={views} /></Select>
                 : <span className="section-view muted">{t(ROW_TEXT[section.type] || "Every association")}</span>}
-              <button type="button" className="icon-button" data-section-move={`${section.id}:-1`} disabled={index === 0} title={t("Move up")} onClick={() => move(section.id, -1)}><Icon name="arrow-up" /></button>
-              <button type="button" className="icon-button" data-section-move={`${section.id}:1`} disabled={index === list.length - 1} title={t("Move down")} onClick={() => move(section.id, 1)}><Icon name="arrow-down" /></button>
-              <button type="button" className="icon-button delete-option" data-section-remove={section.id} disabled={list.length === 1} title={t("Remove section")} aria-label={fill("Remove section {0}", section.name)} onClick={() => remove(section.id)}><Icon name="close" /></button>
+              <Button type="button" appearance="subtle" data-section-move={`${section.id}:-1`} disabled={index === 0} title={t("Move up")} aria-label={`${t("Move up")}: ${section.name}`} icon={<Icon name="arrow-up" />} onClick={() => move(section.id, -1)} />
+              <Button type="button" appearance="subtle" data-section-move={`${section.id}:1`} disabled={index === list.length - 1} title={t("Move down")} aria-label={`${t("Move down")}: ${section.name}`} icon={<Icon name="arrow-down" />} onClick={() => move(section.id, 1)} />
+              <Button type="button" appearance="subtle" className="delete-option" data-section-remove={section.id} disabled={list.length === 1} title={t("Remove section")} aria-label={fill("Remove section {0}", section.name)} icon={<Icon name="close" />} onClick={() => remove(section.id)} />
             </div>
           );
         })}
@@ -98,10 +101,10 @@ export function NavigationPanel() {
       <form id="add-section" className="section-add" ref={formRef} onSubmit={add}>
         <h3>{t("New section")}</h3>
         <div className="section-add-fields">
-          <label className="field">{t("Section type")}<select name="type" id="new-section-type" onChange={chooseType}>{NavigationSections.TYPES.map(value => <option key={value} value={value}>{typeName(value)}</option>)}</select></label>
-          <label className="field">{t("Section name")}<input name="name" id="new-section-name" maxLength={60} autoComplete="off" placeholder={NavigationSections.defaultName(type, app.currentLanguage())} /></label>
-          <label className="field">{t("Saved view")}<select name="viewId" id="new-section-view" disabled={!filterable}><ViewOptions views={views} /></select></label>
-          <button type="submit" className="button" id="add-section-button" disabled={full} title={full ? t("You can have up to 12 navigation sections.") : ''}><Icon name="plus" />{t("Add section")}</button>
+          <FieldBox label={t("Section type")} controlId="new-section-type"><Select name="type" id="new-section-type" onChange={chooseType}>{NavigationSections.TYPES.map(value => <option key={value} value={value}>{typeName(value)}</option>)}</Select></FieldBox>
+          <FieldBox label={t("Section name")} controlId="new-section-name"><TextInput name="name" id="new-section-name" maxLength={60} autoComplete="off" placeholder={NavigationSections.defaultName(type, app.currentLanguage())} /></FieldBox>
+          <FieldBox label={t("Saved view")} controlId="new-section-view"><Select name="viewId" id="new-section-view" disabled={!filterable}><ViewOptions views={views} /></Select></FieldBox>
+          <BarButton type="submit" id="add-section-button" disabled={full} title={full ? t("You can have up to 12 navigation sections.") : undefined} icon={<Icon name="plus" />}>{t("Add section")}</BarButton>
         </div>
         <small className="muted">{t("A saved view limits the tasks a list, milestone or kanban section shows. Leave the name empty to use the name of the view type.")}</small>
       </form>

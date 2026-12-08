@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { ColumnSchema } from '../shared.js';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
+import { FieldBox } from '../kit/FieldBox.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { OrganizationLogo } from './OrganizationLogo.jsx';
 
 export function IdentityPanel() {
@@ -19,8 +21,8 @@ export function IdentityPanel() {
       <h2>{t("Identity")}</h2>
       <p className="section-description">{t("Make this space truly yours.")}</p>
       <div className="form-grid">
-        <label className="field full">{t("Organization name")}<input id="organization-name" maxLength={100} required defaultValue={initial.name} /></label>
-        <label className="field" hidden={!effort}>{t("Hours per effort day")}<input id="hours-per-day" type="number" min="0.01" max="24" step="0.01" defaultValue={initial.hours} /><small>{t("Changes the display in days. Previously recorded hours stay the same.")}</small></label>
+        <FieldBox className="full" label={t("Organization name")} controlId="organization-name"><TextInput id="organization-name" maxLength={100} required autoComplete="off" defaultValue={initial.name} /></FieldBox>
+        <FieldBox hidden={!effort} label={t("Hours per effort day")} controlId="hours-per-day" hint={t("Changes the display in days. Previously recorded hours stay the same.")}><TextInput id="hours-per-day" type="number" min="0.01" max="24" step="0.01" defaultValue={initial.hours} /></FieldBox>
         <OrganizationLogo />
       </div>
     </section>

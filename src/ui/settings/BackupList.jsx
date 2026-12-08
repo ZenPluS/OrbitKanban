@@ -1,5 +1,6 @@
 // Daily backups of the data folder, loaded by BackupSettings, each with its restore button.
 import { useApp, useRegion, useText } from '../view/AppContext.js';
+import { DangerButton } from '../kit/DangerButton.jsx';
 
 export function BackupList() {
   const { backups, settingsView } = useApp(), { t, fill } = useText(), list = backups.backupsOfDraft();
@@ -13,7 +14,7 @@ export function BackupList() {
           return (
             <article className="backup-item" key={backup.fileName}>
               <div className="backup-info"><strong>{label}</strong><small>{`${size} · ${backup.fileName}`}</small></div>
-              <button type="button" className="button small danger" data-restore-backup={backup.fileName}>{t("Restore…")}</button>
+              <DangerButton data-restore-backup={backup.fileName}>{t("Restore…")}</DangerButton>
             </article>
           );
         }) : <p className="backup-empty">{t("No automatic backups are available yet.")}</p>)}

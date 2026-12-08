@@ -1,13 +1,27 @@
-// Form preview of the designer over the blurred app: the task window with its sections and fields, the resize edges and the size line.
+// Form preview of the designer over the blurred app: the task window with its heading, sections, fields and actions as the task editor draws them, the resize edges and the size line.
 import { useMemo } from 'react';
+import { Button } from '@fluentui/react-components';
 import { useApp, useText } from '../../view/AppContext.js';
 import { Icon } from '../../view/Icon.jsx';
 import { classes } from '../../kit/classes.js';
+import { DangerButton } from '../../kit/DangerButton.jsx';
+import { DialogHeading } from '../../kit/DialogHeading.jsx';
 import { DesignerBackdrop } from './DesignerBackdrop.jsx';
 import { DesignerSection } from './DesignerSection.jsx';
 
+// The groups picker of the task editor heading, as a new task shows it.
+function GroupsPreview() {
+  const { t } = useText();
+  return (
+    <div className="task-groups-picker">
+      <span className="field-label"><Icon name="groups" />{t("Groups")}</span>
+      <div className="task-groups-control"><button type="button" className="task-tags-button"><span className="tag-chips"><span className="muted">+ {t("Add to a group")}</span></span><Icon name="chevron-down" /></button></div>
+    </div>
+  );
+}
+
 export function DesignerCanvas({ session }) {
-  const app = useApp(), { t } = useText(), layout = session.layout;
+  const app = useApp(), { t } = useText(), layout = session.layout, groups = Boolean(app.state.data.groups?.length);
   // Planned once per paint (canvasKey), like the legacy canvas: the section title ids stay the same between paints.
   const columns = useMemo(() => app.taskForm.planTaskLayout(layout, app.state.settingsDraft, id => session.byId.has(id), { keepEmpty: true }), [session, session.canvasKey]);
   // The blurred app is a picture taken when the designer opened.
@@ -20,7 +34,7 @@ export function DesignerCanvas({ session }) {
       <div className="designer-stage" id="designer-stage">
         <div className="designer-frame" id="designer-frame">
           <div className={classes('task-form designer-modal', layout.height > 0 && 'fixed-height', session.selection.type === 'form' && 'is-selected')} id="designer-modal" style={style}>
-            <div className="modal-heading" inert><div><div className="eyebrow">TASK</div><h2>{t("Edit task")}</h2></div><span className="icon-button"><Icon name="close" /></span></div>
+            <DialogHeading eyebrow={t("TASK")} title={t("Edit task")} inert>{groups && <GroupsPreview />}</DialogHeading>
             <div className="task-edit-layout" id="designer-layout" role="group" aria-label={t("Form preview")} style={{ gridTemplateColumns: app.taskForm.taskLayoutTemplate(columns) }}>
               {columns.map(column => (
                 <div className="task-form-column" data-layout-column={column.index} key={column.index}>
@@ -29,7 +43,7 @@ export function DesignerCanvas({ session }) {
                 </div>
               ))}
             </div>
-            <div className="modal-actions" inert><span className="button danger">{t("Delete")}</span><span className="spacer" /><span className="button">{t("Cancel")}</span><span className="button primary">{t("Save task")}</span></div>
+            <div className="modal-actions" inert><DangerButton>{t("Delete")}</DangerButton><span className="spacer" /><Button>{t("Cancel")}</Button><Button appearance="primary">{t("Save task")}</Button></div>
           </div>
           <div className="designer-grip designer-grip-e" data-grip="e" tabIndex={0} role="separator" aria-orientation="vertical" aria-label={t("Window width")} />
           <div className="designer-grip designer-grip-s" data-grip="s" tabIndex={0} role="separator" aria-orientation="horizontal" aria-label={t("Window height")} />

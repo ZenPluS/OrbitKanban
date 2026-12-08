@@ -1,7 +1,10 @@
 // Properties of the form in the designer: window width and height, layout column presets and column widths.
 import { useLayoutEffect, useRef } from 'react';
+import { Checkbox } from '@fluentui/react-components';
 import { useApp, useText } from '../../view/AppContext.js';
 import { TaskLayout } from '../../shared.js';
+import { FieldBox } from '../../kit/FieldBox.jsx';
+import { TextInput } from '../../kit/TextInput.jsx';
 
 export function DesignerFormProperties({ session }) {
   const app = useApp(), { t, fill } = useText(), designer = app.formDesigner, layout = session.layout, limits = TaskLayout.TASK_LAYOUT;
@@ -13,9 +16,14 @@ export function DesignerFormProperties({ session }) {
   return (
     <>
       <div className="designer-props-head"><span className="eyebrow">{t("Form properties")}</span><h3>{t("Task window")}</h3><span className="muted">{t("Drag the edges of the window or enter its size.")}</span></div>
-      <label className="field">{t("Width (px)")}<input type="number" id="designer-width" min={limits.width.min} max={limits.width.max} step="10" defaultValue={layout.width} ref={commit} onChange={event => designer.typeWidth(event.target.value)} /></label>
-      <label className="checkbox-field designer-check"><input type="checkbox" id="designer-auto-height" defaultChecked={!layout.height} onChange={event => designer.setAutoHeight(event.target.checked)} />{` ${t("Automatic height (fits the content)")}`}</label>
-      <label className="field">{t("Height (px)")}<input type="number" id="designer-height" min={limits.height.min} max={limits.height.max} step="10" defaultValue={layout.height || undefined} disabled={!layout.height} ref={input => { height.current = input; commit(input); }} onChange={event => designer.typeHeight(event.target.value)} /></label>
+      <FieldBox label={t("Width (px)")} controlId="designer-width">
+        <TextInput type="number" id="designer-width" min={limits.width.min} max={limits.width.max} step="10" defaultValue={String(layout.width)} ref={commit} onChange={event => designer.typeWidth(event.target.value)} />
+      </FieldBox>
+      <Checkbox className="designer-check" id="designer-auto-height" defaultChecked={!layout.height} label={t("Automatic height (fits the content)")} onChange={event => designer.setAutoHeight(event.currentTarget.checked)} />
+      <FieldBox label={t("Height (px)")} controlId="designer-height">
+        <TextInput type="number" id="designer-height" min={limits.height.min} max={limits.height.max} step="10" defaultValue={layout.height ? String(layout.height) : undefined} disabled={!layout.height}
+          ref={input => { height.current = input; commit(input); }} onChange={event => designer.typeHeight(event.target.value)} />
+      </FieldBox>
       <fieldset className="designer-presets"><legend>{t("Layout columns")}</legend>
         {designer.LAYOUT_PRESETS.map(widths => (
           <button type="button" className="designer-preset" data-preset={widths.join('-')} aria-pressed={String(widths.join('-') === current)} title={widths.join(' : ')} key={widths.join('-')}
@@ -26,7 +34,9 @@ export function DesignerFormProperties({ session }) {
       </fieldset>
       <div className="designer-column-widths">
         {layout.columns.map((column, index) => (
-          <label className="field" key={index}>{fill("Column {0}", index + 1)}<input type="number" data-column-width={index} min={limits.columnWidth.min} max={limits.columnWidth.max} step="1" defaultValue={column.width} ref={commit} onChange={event => designer.typeColumnWidth(index, event.target.value)} /></label>
+          <FieldBox label={fill("Column {0}", index + 1)} key={index}>
+            <TextInput type="number" data-column-width={index} min={limits.columnWidth.min} max={limits.columnWidth.max} step="1" defaultValue={String(column.width)} ref={commit} onChange={event => designer.typeColumnWidth(index, event.target.value)} />
+          </FieldBox>
         ))}
       </div>
       <p className="muted designer-note">{t("Column widths are proportional. On narrow windows the columns are stacked.")}</p>

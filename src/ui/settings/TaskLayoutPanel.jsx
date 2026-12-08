@@ -2,6 +2,7 @@
 import { RequiredFields, TaskLayout } from '../shared.js';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 
 export function TaskLayoutPanel() {
   const app = useApp(), { state } = app, { t } = useText();
@@ -32,8 +33,8 @@ export function TaskLayoutPanel() {
             {summary.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}
           </dl>
           <div className="storage-actions">
-            <button type="button" className="button primary" id="open-form-designer" onClick={() => app.formDesigner.openFormDesigner()}><Icon name="edit" />{t("Open form designer")}</button>
-            <button type="button" className="button" id="reset-task-layout" onClick={reset}><Icon name="reset" />{t("Restore default layout")}</button>
+            <BarButton appearance="primary" id="open-form-designer" icon={<Icon name="edit" />} onClick={() => app.formDesigner.openFormDesigner()}>{t("Open form designer")}</BarButton>
+            <BarButton id="reset-task-layout" icon={<Icon name="reset" />} onClick={reset}>{t("Restore default layout")}</BarButton>
           </div>
         </div>
       </div>
@@ -46,7 +47,7 @@ export function TaskLayoutPanel() {
           </span>
         )) : <p className="muted">{t("No required fields.")}</p>}
       </div>
-      <button type="button" className="button small" data-goto-settings-tab="custom-columns"><Icon name="column-plus" />{t("Column management")}</button>
+      <BarButton data-goto-settings-tab="custom-columns" icon={<Icon name="column-plus" />}>{t("Column management")}</BarButton>
     </section>
   );
 }

@@ -1,9 +1,15 @@
 // Font and text size panel: interface font, presets and one slider per part of the app with a live sample.
 import { useMemo } from 'react';
+import { Button, Select, Slider, ToggleButton } from '@fluentui/react-components';
 import { Typography } from '../shared.js';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { AreaScope } from '../kit/AreaScope.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
+import { DialogHeading } from '../kit/DialogHeading.jsx';
+import { FieldBox } from '../kit/FieldBox.jsx';
 import { PageHeading } from '../kit/PageHeading.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { TaskCard } from '../milestones/TaskCard.jsx';
 
 function FontSample({ id, sample }) {
@@ -11,7 +17,7 @@ function FontSample({ id, sample }) {
   if (id === 'base') return (
     <div className="sample-stack">
       <div className="stat"><span>{t("Visible tasks ")}<span className="stat-icon"><Icon name="tasks" /></span></span><strong>{sample.visibleTasks}<small>{t("in your workspace")}</small></strong></div>
-      <div className="sample-actions"><span className="button primary"><Icon name="plus" />{t("New task")}</span><span className="button">{t("Save settings")}</span></div>
+      <div className="sample-actions"><BarButton appearance="primary" icon={<Icon name="plus" />}>{t("New task")}</BarButton><BarButton>{t("Save settings")}</BarButton></div>
     </div>
   );
   if (id === 'sidebar') return sample.navigation.map((section, index) => (
@@ -40,11 +46,13 @@ function FontSample({ id, sample }) {
     </div>
   );
   return (
-    <div className="sample-dialog">
-      <div className="modal-heading"><div><div className="eyebrow">{t("TASK")}</div><h2>{t("Edit task")}</h2></div><span className="icon-button"><Icon name="close" /></span></div>
-      <label className="field">{t("Portal code")}<input value={task.code} readOnly tabIndex="-1" /></label>
-      <div className="modal-actions"><span className="spacer" /><span className="button">{t("Cancel")}</span><span className="button primary">{t("Save task")}</span></div>
-    </div>
+    <AreaScope area="dialogs">
+      <div className="sample-dialog">
+        <DialogHeading eyebrow={t("TASK")} title={t("Edit task")} close={false}><Button type="button" appearance="subtle" className="modal-close" aria-label={t("Close")} icon={<Icon name="close" />} /></DialogHeading>
+        <FieldBox label={t("Portal code")}><TextInput value={task.code} readOnly /></FieldBox>
+        <div className="modal-actions"><span className="spacer" /><Button type="button">{t("Cancel")}</Button><Button type="button" appearance="primary">{t("Save task")}</Button></div>
+      </div>
+    </AreaScope>
   );
 }
 
@@ -60,10 +68,10 @@ function FontSizeCard({ part, sizes, sample }) {
       <div className="font-size-title"><label htmlFor={`font-size-${id}`}>{t(name)}</label><small id={`font-size-${id}-hint`}>{t(description)}</small></div>
       <div className="font-size-control">
         <span className="font-size-limit" aria-hidden="true">{min}%</span>
-        <input type="range" id={`font-size-${id}`} data-font-size={id} min={min} max={max} step={Typography.FONT_SIZE_STEP} value={value} aria-describedby={`font-size-${id}-hint`} aria-valuetext={`${value}%`} onInput={event => fontSettings.setFontSize(id, event.currentTarget.value)} onChange={keepInput} />
+        <Slider className="font-size-slider" id={`font-size-${id}`} data-font-size={id} min={min} max={max} step={Typography.FONT_SIZE_STEP} value={value} aria-describedby={`font-size-${id}-hint`} aria-valuetext={`${value}%`} onInput={event => fontSettings.setFontSize(id, event.currentTarget.value)} onChange={keepInput} />
         <span className="font-size-limit" aria-hidden="true">{max}%</span>
         <output className="font-size-value" id={`font-size-${id}-value`} htmlFor={`font-size-${id}`}>{value}%</output>
-        <button type="button" className="icon-button font-size-reset" data-font-reset={id} title={reset} aria-label={`${reset}: ${t(name)}`} disabled={value === 100} onClick={() => fontSettings.setFontSize(id, 100)}><Icon name="reset" /></button>
+        <Button type="button" appearance="subtle" className="font-size-reset" data-font-reset={id} title={reset} aria-label={`${reset}: ${t(name)}`} disabled={value === 100} icon={<Icon name="reset" />} onClick={() => fontSettings.setFontSize(id, 100)} />
       </div>
       <div className="font-sample" data-part={id} inert aria-hidden="true"><FontSample id={id} sample={sample} /></div>
     </div>
@@ -78,21 +86,19 @@ export function FontSizePanel() {
   const sizes = state.settingsDraft.fontSizes || Typography.defaultFontSizes(), family = state.settingsDraft.fontFamily ?? Typography.DEFAULT_FONT_FAMILY;
   return (
     <section className="panel settings-section full" id="font-size-panel">
-      <label className="field font-family-field">
-        <span>{t("Interface font")}</span>
-        <select id="font-family" value={family} onChange={event => fontSettings.setFontFamily(event.target.value)}>
+      <FieldBox className="font-family-field" label={t("Interface font")} controlId="font-family" hint={t("Instant preview; save to keep your choice. Bundled fonts work offline on every PC. System fonts, such as Aptos, must be installed locally; an alternative is used when unavailable.")}>
+        <Select id="font-family" value={family} onChange={event => fontSettings.setFontFamily(event.target.value)}>
           {[true, false].map(bundled => (
             <optgroup key={String(bundled)} label={t(bundled ? "Bundled with the portable app (offline)" : "System fonts (if installed)")}>
               {Typography.FONT_FAMILIES.filter(font => Boolean(font.bundled) === bundled).map(font => <option key={font.id} value={font.id}>{font.name}</option>)}
             </optgroup>
           ))}
-        </select>
-        <small>{t("Instant preview; save to keep your choice. Bundled fonts work offline on every PC. System fonts, such as Aptos, must be installed locally; an alternative is used when unavailable.")}</small>
-      </label>
+        </Select>
+      </FieldBox>
       <div className="font-size-heading">
         <div><h2>{t("Text size")}</h2><p className="section-description">{t("Adjust the text of each part of the app: the preview applies instantly across the whole interface, save to keep it. Minimums and maximums keep everything readable and tidy.")}</p></div>
         <div className="font-presets" role="group" aria-label={t("Presets")}>{fontSettings.fontPresets.map(([value, name]) => (
-          <button key={value} type="button" className="button small font-preset" data-font-preset={value} aria-pressed={Typography.FONT_SIZE_PARTS.every(({ id }) => (sizes[id] ?? 100) === Typography.clampFontSize(id, value))} onClick={() => fontSettings.applyFontPreset(value)}>{t(name)} <small>{value}%</small></button>
+          <ToggleButton key={value} type="button" className="font-preset" data-font-preset={value} checked={Typography.FONT_SIZE_PARTS.every(({ id }) => (sizes[id] ?? 100) === Typography.clampFontSize(id, value))} onClick={() => fontSettings.applyFontPreset(value)}>{t(name)} <small>{value}%</small></ToggleButton>
         ))}</div>
       </div>
       <div className="font-size-grid">
