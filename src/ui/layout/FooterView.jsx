@@ -1,4 +1,5 @@
 // Footer with the local storage promise and the data folder button.
+import { Button } from '@fluentui/react-components';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 
@@ -8,7 +9,7 @@ export function FooterView() {
   return (
     <footer>
       <span><i className="connection-dot" />{' ' + t("No cloud. No account. Everything under control.")}</span>
-      <button id="folder-button" onClick={app.toolbar.openDataFolder}><Icon name="folder" /><span>{t("Open data folder")}</span></button>
+      <Button appearance="subtle" size="small" id="folder-button" icon={<Icon name="folder" />} onClick={app.toolbar.openDataFolder}>{t("Open data folder")}</Button>
     </footer>
   );
 }

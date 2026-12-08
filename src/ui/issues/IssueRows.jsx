@@ -1,4 +1,5 @@
 // Rows of the issues table: one cell per shown column, the duplicate signals and the edit button.
+import { Button } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { Pill } from '../kit/Pill.jsx';
@@ -33,7 +34,7 @@ export function IssueRows({ issues, columns, pins, duplicates, counts }) {
       {issues.length ? issues.map(issue => (
         <tr key={issue.id} data-issue-row={issue.id} className={duplicates.issues.has(issue.id) ? 'duplicate-row' : ''} title={t("Double-click the row to edit.")}>
           {columns.map((id, index) => cellOf(issue, id, index))}
-          <td><button className="button small" data-issue={issue.id} onClick={edit(issue)}>{t("Edit")}</button></td>
+          <td><Button size="small" data-issue={issue.id} onClick={edit(issue)}>{t("Edit")}</Button></td>
         </tr>
       )) : <tr><td colSpan={columns.length + 1} className="empty">{t("No associations. Add a portal code with an incident and/or problem.")}</td></tr>}
     </tbody>

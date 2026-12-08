@@ -4,6 +4,7 @@ import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { BarButton } from '../kit/BarButton.jsx';
 import { PageHeading } from '../kit/PageHeading.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { TodoCard } from './TodoCard.jsx';
 
 export function TodoBoard() {
@@ -17,7 +18,7 @@ export function TodoBoard() {
         <BarButton appearance="primary" id="new-todo" icon={<Icon name="plus" />} onClick={() => page.edit()}>{t("New card")}</BarButton>
       </PageHeading>
       <div id="todo-page">
-        <label className="group-search"><span aria-hidden="true"><Icon name="search" /></span><input id="todo-search" type="search" autoComplete="off" value={page.query} placeholder={t("Search cards…")} aria-label={t("Search cards…")} onChange={search} /></label>
+        <TextInput id="todo-search" className="group-search" type="search" autoComplete="off" value={page.query} placeholder={t("Search cards…")} aria-label={t("Search cards…")} contentBefore={<Icon name="search" />} onChange={search} />
         {visible.length
           ? (
             <div className="todo-grid" onDragStart={event => page.dragStart(event)} onDragOver={event => page.dragOver(event)} onDragEnd={event => page.dragEnd(event)} onDrop={event => page.drop(event)} onKeyDown={event => page.keyDown(event)}>

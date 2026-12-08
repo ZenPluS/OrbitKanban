@@ -1,4 +1,5 @@
 // Bar above a table listing its column filters: each one reopens its dialog, the last button removes them all.
+import { Button } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 
@@ -10,12 +11,12 @@ export function ColumnFilterBar({ kind }) {
       {ids.map(id => {
         const name = app.columns.columnName(id, kind), summary = app.columnFilterPanel.filterSummary(id, kind, filters[id]), short = summary.length > 48 ? `${summary.slice(0, 47)}…` : summary;
         return (
-          <button key={id} className="button small" data-filter-column={id} title={`${name}: ${summary}`} onClick={() => app.columnFilterPanel.columnFilterDialog(id, kind)}>
-            {name}{short && <>: <span className="filter-summary">{short}</span></>}<Icon name="chevron-down" />
-          </button>
+          <Button key={id} size="small" data-filter-column={id} title={`${name}: ${summary}`} icon={<Icon name="chevron-down" />} iconPosition="after" onClick={() => app.columnFilterPanel.columnFilterDialog(id, kind)}>
+            <span>{name}{short && <>: <span className="filter-summary">{short}</span></>}</span>
+          </Button>
         );
       })}
-      <button className="button small subtle" data-clear-column-filters="" onClick={() => app.columnFilterPanel.clearColumnFilters(kind)}>{t("Clear column filters")}</button>
+      <Button size="small" appearance="subtle" data-clear-column-filters="" onClick={() => app.columnFilterPanel.clearColumnFilters(kind)}>{t("Clear column filters")}</Button>
     </div>
   );
 }

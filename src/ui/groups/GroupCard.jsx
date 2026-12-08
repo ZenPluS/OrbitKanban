@@ -3,11 +3,12 @@ import { TaskOrder } from '../shared.js';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { classes } from '../kit/classes.js';
+import { BarButton } from '../kit/BarButton.jsx';
 import { Pill } from '../kit/Pill.jsx';
 
 export function GroupCard({ group, tasks }) {
   const app = useApp(), { t, fill } = useText(), page = app.groupsPage, description = app.richText.sanitize(group.description);
-  const action = (attribute, icon, label, onClick, extra) => <button type="button" className={classes('icon-button', extra)} {...{ [attribute]: group.id }} title={label} aria-label={`${label}: ${group.name}`} onClick={onClick}><Icon name={icon} /></button>;
+  const action = (attribute, icon, label, onClick, extra) => <BarButton appearance="subtle" className={extra} {...{ [attribute]: group.id }} title={label} aria-label={`${label}: ${group.name}`} icon={<Icon name={icon} />} onClick={onClick} />;
   const current = () => (app.state.data.groups || []).find(item => item.id === group.id);
   const bulkEdit = () => {
     const bulk = current();

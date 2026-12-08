@@ -1,5 +1,6 @@
 // Section of the in-app guide: heading, topics or shortcut table, and buttons to the places it describes.
 import { Fragment } from 'react';
+import { Button } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 
@@ -47,7 +48,7 @@ export function GuideSection({ section }) {
         )}
       {section.go.length > 0 && (
         <div className="guide-actions">
-          {section.go.map(target => <button key={target.settings ?? `view-${target.view}`} type="button" className="button small" data-guide-view={target.view} data-guide-settings={target.settings} onClick={() => guide.goTo(target)}>{guide.fillTerm("Go to {0}", target.label)}</button>)}
+          {section.go.map(target => <Button key={target.settings ?? `view-${target.view}`} size="small" data-guide-view={target.view} data-guide-settings={target.settings} onClick={() => guide.goTo(target)}>{guide.fillTerm("Go to {0}", target.label)}</Button>)}
         </div>
       )}
     </article>

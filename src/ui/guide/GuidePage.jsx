@@ -2,6 +2,7 @@
 import { useLayoutEffect } from 'react';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { GuideSection } from './GuideSection.jsx';
 
 export function GuidePage() {
@@ -14,7 +15,7 @@ export function GuidePage() {
     <div id="guide-page">
       <section className="page-heading">
         <div><h1>{term("Guide")}<span className="title-dot">.</span></h1><p>{term("Everything OrbitKanban can do, explained step by step.")}</p></div>
-        <div className="heading-actions"><label className="theme-search guide-search"><span aria-hidden="true"><Icon name="search" /></span><input type="search" id="guide-search" placeholder={term("Search the guide…")} aria-label={term("Search the guide")} autoComplete="off" spellCheck="false" value={app.state.guideQuery} onChange={event => guide.search(event.target.value)} /></label></div>
+        <div className="heading-actions"><TextInput id="guide-search" className="guide-search" type="search" placeholder={term("Search the guide…")} aria-label={term("Search the guide")} autoComplete="off" spellCheck="false" value={app.state.guideQuery} contentBefore={<Icon name="search" />} onChange={event => guide.search(event.target.value)} /></div>
       </section>
       <div className="guide-layout">
         <nav className="guide-nav" aria-label={term("Guide contents")}>

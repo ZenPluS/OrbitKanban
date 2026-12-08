@@ -1,4 +1,5 @@
 // Catalog page of the organization's saved views and automatic release views.
+import { Button } from '@fluentui/react-components';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { PageHeading } from '../kit/PageHeading.jsx';
 
@@ -35,7 +36,7 @@ function CatalogRow({ kind, id, name, summary }) {
   return (
     <article className="saved-view-item">
       <div className="saved-view-info"><strong>{name}</strong><small>{summary}</small></div>
-      <button type="button" className="button small primary" data-catalog-kind={kind} data-catalog-id={id} aria-label={`${t("Open")}: ${name}`} onClick={() => app.viewsPage.openView(kind, id)}>{t("Open")}</button>
+      <Button size="small" appearance="primary" data-catalog-kind={kind} data-catalog-id={id} aria-label={`${t("Open")}: ${name}`} onClick={() => app.viewsPage.openView(kind, id)}>{t("Open")}</Button>
     </article>
   );
 }

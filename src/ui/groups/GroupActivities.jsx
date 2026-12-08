@@ -3,6 +3,7 @@ import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { BarButton } from '../kit/BarButton.jsx';
 import { PageHeading } from '../kit/PageHeading.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
 import { GroupCard } from './GroupCard.jsx';
 
 export function GroupActivities() {
@@ -18,7 +19,7 @@ export function GroupActivities() {
         <BarButton appearance="primary" id="new-group" icon={<Icon name="plus" />} onClick={() => app.groupEditor.groupDialog()}>{t("New group")}</BarButton>
       </PageHeading>
       <div id="groups-page">
-        <label className="group-search"><span aria-hidden="true"><Icon name="search" /></span><input id="group-search" type="search" autoComplete="off" value={page.query} placeholder={t("Search groups and their tasks…")} aria-label={t("Search groups and their tasks…")} onChange={search} /></label>
+        <TextInput id="group-search" className="group-search" type="search" autoComplete="off" value={page.query} placeholder={t("Search groups and their tasks…")} aria-label={t("Search groups and their tasks…")} contentBefore={<Icon name="search" />} onChange={search} />
         {visible.length
           ? <div className="group-grid">{visible.map(group => <GroupCard key={group.id} group={group} tasks={tasksOf(group)} />)}</div>
           : <section className="panel empty"><p>{groups.length ? t("No groups match the search.") : t("No groups yet. Create one to collect related tasks under a name and a description.")}</p></section>}

@@ -53,7 +53,7 @@ function Timeline() {
               <div className="milestone-heading">
                 <h2>{presenter.formatDate(date)}</h2>
                 <span>{ui`${group.length} tasks${effort}`}</span>
-                <button type="button" className="icon-button milestone-bulk" data-bulk-release={date} title={bulkLabel} aria-label={bulkLabel} onClick={() => bulkEdit(date)}><Icon name="edit" /></button>
+                <BarButton appearance="subtle" className="milestone-bulk" data-bulk-release={date} title={bulkLabel} aria-label={bulkLabel} icon={<Icon name="edit" />} onClick={() => bulkEdit(date)} />
               </div>
               <div className="milestone-cards">{app.taskList.sortedRows(group).map(task => <TaskCard key={task.id} task={task} />)}</div>
             </section>

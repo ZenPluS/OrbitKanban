@@ -1,11 +1,13 @@
 // Note card of the to-do lists: drag handle, pin, note, checklist and the edit and delete actions.
+import { Checkbox } from '@fluentui/react-components';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { classes } from '../kit/classes.js';
+import { BarButton } from '../kit/BarButton.jsx';
 
 export function TodoCard({ card }) {
   const app = useApp(), { t, fill } = useText(), page = app.todoPage, label = card.title || t("Untitled card");
-  const action = (attribute, icon, text, onClick, attributes = {}) => <button type="button" className="icon-button" {...{ [attribute]: card.id }} {...attributes} title={text} aria-label={text + ': ' + label} onClick={onClick}><Icon name={icon} /></button>;
+  const action = (attribute, icon, text, onClick, attributes = {}) => <BarButton appearance="subtle" {...{ [attribute]: card.id }} {...attributes} title={text} aria-label={text + ': ' + label} icon={<Icon name={icon} />} onClick={onClick} />;
   const edit = () => { const current = page.currentCard(card.id); if (current) page.edit(current); };
   const remove = () => { const current = page.currentCard(card.id); if (current) page.remove(current); };
   return (
@@ -27,10 +29,7 @@ function TodoItem({ card, item }) {
   const page = useApp().todoPage, key = page.pendingKey(card.id, item.id), saving = page.pending.has(key);
   return (
     <li className={item.done ? 'is-done' : ''}>
-      <label>
-        <input type="checkbox" data-todo-item={item.id} checked={saving ? page.pending.get(key) : Boolean(item.done)} disabled={saving} onChange={event => page.toggleItem(card.id, item.id, event.target.checked)} />
-        <span dangerouslySetInnerHTML={{ __html: page.noteHtml(item) }} />
-      </label>
+      <Checkbox data-todo-item={item.id} checked={saving ? page.pending.get(key) : Boolean(item.done)} disabled={saving} onChange={event => page.toggleItem(card.id, item.id, event.target.checked)} label={<span className="todo-item-label" dangerouslySetInnerHTML={{ __html: page.noteHtml(item) }} />} />
     </li>
   );
 }
