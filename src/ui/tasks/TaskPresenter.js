@@ -31,16 +31,18 @@ export class TaskPresenter extends Component {
     return this.highlightsOf().filter(highlight => ids.includes(highlight.id));
   };
   highlightOf = task => this.taskHighlights(task)[0];
+  // --mark-background is the wash behind the row: the tints of the highlights, then of the automatic status color, blend from left
+  // to right, each solid in the middle of its share. styles.css draws it 1.5 times the visible width of the table, with a flat
+  // quarter of that width beyond each side, so a point p% across the visible width sits at (25 + p) / 1.5 % of the image.
   highlightStyle(marks, status) {
     if (!marks.length) return '';
     const colors = marks.map(mark => mark.color);
-    const backgroundColors = status?.highlight ? [status.color, ...colors] : colors;
-    const gradient = (items, tint) => `linear-gradient(${tint ? 180 : 90}deg, ${items.map((color, index) => {
-      const value = tint ? `color-mix(in srgb, ${color} 16%, transparent)` : color;
-      return `${value} ${index * 100 / items.length}% ${(index + 1) * 100 / items.length}%`;
-    }).join(', ')})`;
-    const background = gradient(backgroundColors, true);
-    return `--mark:${colors[0]};--mark-colors:${gradient(colors, false)};--mark-background:${background}`;
+    const tints = (status?.highlight ? [...colors, status.color] : colors).map(color => `color-mix(in srgb, ${color} 16%, transparent)`);
+    const share = 100 / tints.length, blend = share * 0.3, at = position => `${+((25 + position) / 1.5).toFixed(3)}%`;
+    const background = tints.length === 1 ? `linear-gradient(${tints[0]}, ${tints[0]})` : `linear-gradient(90deg in oklab, ${tints.map((tint, index) =>
+      `${tint} ${index ? at(index * share + blend) : '0%'} ${index < tints.length - 1 ? at((index + 1) * share - blend) : '100%'}`).join(', ')})`;
+    const swatch = `linear-gradient(90deg, ${colors.map((color, index) => `${color} ${index * 100 / colors.length}% ${(index + 1) * 100 / colors.length}%`).join(', ')})`;
+    return `--mark:${colors[0]};--mark-colors:${swatch};--mark-background:${background}`;
   }
   tagsOf = task => (this.hasColumn('tags') ? this.state.data.settings.tags || [] : []).filter(tag => task.tagIds?.includes(tag.id));
   install() {

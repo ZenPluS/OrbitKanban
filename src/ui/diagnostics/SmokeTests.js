@@ -132,15 +132,16 @@ export class SmokeTests extends Component {
         row.classList.add('marked');
         row.style.cssText += `;${this.app.presenter.highlightStyle([{ color: '#ff0000' }, { color: '#00ff00' }], { highlight: false })}`;
         const painted = [row, row.cells[code.cellIndex], row.cells[status.cellIndex], row.querySelector('.row-actions')];
-        check(painted.every(cell => getComputedStyle(cell).backgroundImage.includes('linear-gradient') &&
-          getComputedStyle(cell).backgroundAttachment.split(',')[0] === 'scroll' &&
-          getComputedStyle(cell).backgroundOrigin.split(',')[0] === 'border-box') &&
+        const wash = cell => ['backgroundAttachment', 'backgroundPositionX', 'backgroundSize'].map(name => getComputedStyle(cell)[name].split(',')[0].trim()).join(' ');
+        const [attachment, washLeft, washWidth] = wash(row).split(' '), view = scroll.clientWidth, viewLeft = scroll.getBoundingClientRect().left;
+        check(painted.every(cell => getComputedStyle(cell).backgroundImage.includes('linear-gradient') && wash(cell) === wash(row)) && attachment === 'fixed' &&
+          Math.abs(parseFloat(washLeft) - (viewLeft - view / 4)) < 1 && Math.abs(parseFloat(washWidth) - view * 1.5) < 1 &&
           getComputedStyle(row.cells[status.cellIndex]).boxShadow === 'none',
-        'Highlight bands belong to the row rather than the viewport, including pinned and action cells');
+        'The highlight wash spans the visible table, including the scrolled part, and continues across pinned and action cells');
         row.classList.add('selected');
-        check(painted.every(cell => getComputedStyle(cell).backgroundAttachment.split(',')[0] === 'scroll' &&
+        check(painted.every(cell => wash(cell) === wash(row) &&
           getComputedStyle(cell).backgroundColor === getComputedStyle(row).backgroundColor),
-        'Selected highlighted rows keep local bands and an opaque matching background on pinned cells');
+        'Selected highlighted rows keep the wash and an opaque matching background on pinned cells');
         row.className = rowClass;
         row.setAttribute('style', rowStyle);
         scroll.scrollLeft = partialScroll;
@@ -413,6 +414,24 @@ export class SmokeTests extends Component {
         else check(Math.abs(boxOf('main').left - interruptedLeft) < 1, 'Rapid sidebar toggles reverse content motion from its currently visible position');
         await finishSidebarMotion();
         check(expanded() && localStorage.getItem('orbitkanban.sidebarCollapsed') === null, 'Interrupted sidebar motion settles in the last requested state');
+        // Without the desktop title bar the list slides; the table resizes at the start, so it measures its wash under the slide.
+        const tableScroll = this.$('.table-scroll'), titleBar = this.app.themePainter.customTitleBar, placedWashes = [];
+        const washOf = name => parseFloat(tableScroll.style.getPropertyValue(name));
+        const washPlaced = () => Math.abs(washOf('--wash-left') - tableScroll.getBoundingClientRect().left - tableScroll.clientLeft) < 0.5 && washOf('--wash-view') === tableScroll.clientWidth;
+        this.app.themePainter.customTitleBar = () => false;
+        try {
+          for (let toggle = 0; toggle < 2; toggle += 1) {
+            sidebarToggle.click();
+            const slide = this.app.sidebar.sidebarAnimations.find(animation => animation.effect.target === this.$('main'));
+            slide?.pause();
+            await waitFor(() => washOf('--wash-view') === tableScroll.clientWidth);
+            await finishSidebarMotion();
+            placedWashes.push(Boolean(slide) && washPlaced());
+          }
+        } finally {
+          this.app.themePainter.customTitleBar = titleBar;
+        }
+        check(placedWashes.join() === 'true,true' && expanded(), 'The highlight wash is anchored where the table settles after the list slides with the sidebar');
       }
       const sidebarGeometry = () => {
         const rail = boxOf('#sidebar');
@@ -1824,28 +1843,31 @@ export class SmokeTests extends Component {
       const singleMarkStyle = this.app.presenter.highlightStyle([firstMark], { highlight: false });
       const manyMarks = Array.from({ length: 16 }, (_, index) => ({ color: `#${index.toString(16).padStart(6, '0')}` }));
       const manyMarkStyle = this.app.presenter.highlightStyle(manyMarks, { highlight: false });
-      check(!singleMarkStyle.includes('repeating-linear-gradient') &&
-        manyMarkStyle.includes('linear-gradient(180deg') &&
-        manyMarks.every(mark => manyMarkStyle.includes(mark.color)) && manyMarkStyle.includes('93.75% 100%'),
-      'One highlight remains solid and all 16 colors fit within row-local bands');
+      const washOf = style => /--mark-background:(.*)$/.exec(style)[1], firstTint = `color-mix(in srgb, ${firstMark.color} 16%, transparent)`;
+      const stops = [...washOf(manyMarkStyle).matchAll(/\) (\d[\d.]*)% (\d[\d.]*)%/g)].flatMap(match => [Number(match[1]), Number(match[2])]);
+      check(washOf(singleMarkStyle) === `linear-gradient(${firstTint}, ${firstTint})` &&
+        washOf(manyMarkStyle).startsWith('linear-gradient(90deg in oklab,') && manyMarks.every(mark => washOf(manyMarkStyle).includes(mark.color)) &&
+        stops.length === 32 && stops[0] === 0 && stops.at(-1) === 100 && stops.every((stop, index) => !index || stop > stops[index - 1]),
+      'One highlight is a uniform tint and 16 colors blend softly from left to right, each with its own solid area');
       check(smokeTask().highlightId === firstMark.id && smokeTask().additionalHighlightIds.includes(paint.id) &&
         (await this.workspaceApi.load()).data.tasks.find(task => task.id === smokeTask().id).additionalHighlightIds.includes(paint.id) &&
         smokeRow().style.getPropertyValue('--mark-background').includes(firstMark.color) &&
         smokeRow().style.getPropertyValue('--mark-background').includes(paint.color) &&
-        getComputedStyle(smokeRow()).backgroundImage.includes('linear-gradient('), 'Painting a second highlight displays both colors in row-local bands');
+        getComputedStyle(smokeRow()).backgroundImage.includes('linear-gradient('), 'Painting a second highlight displays both colors in the row wash');
       const autoStatus = { highlight: true, color: '#123456' };
       this.state.view = 2; this.app.shell.render();
       const cardMarks = this.$(`.milestone-cards [data-card="${CSS.escape(smokeTask().id)}"]`)?.closest('.task-card').querySelectorAll('.mark-chip').length;
       this.state.view = 0; this.app.shell.render();
-      check(this.app.presenter.highlightStyle(this.app.presenter.taskHighlights(smokeTask()), autoStatus).includes('linear-gradient(180deg') &&
-        this.app.presenter.highlightStyle(this.app.presenter.taskHighlights(smokeTask()), autoStatus).includes(autoStatus.color) &&
+      const autoStyle = this.app.presenter.highlightStyle(this.app.presenter.taskHighlights(smokeTask()), autoStatus), autoWash = washOf(autoStyle);
+      check(autoWash.startsWith('linear-gradient(90deg in oklab,') && autoStyle.startsWith(`--mark:${firstMark.color};`) &&
+        autoWash.indexOf(autoStatus.color) > Math.max(autoWash.indexOf(firstMark.color), autoWash.indexOf(paint.color)) &&
         cardMarks === 2,
-      'Automatic status color combines with manual colors and cards display both labels');
+      'Automatic status color follows the manual colors in the wash and cards display both labels');
       smokeRow().querySelector('[data-select-task]').click();
       check(getComputedStyle(smokeRow()).backgroundImage.includes('linear-gradient(') &&
         getComputedStyle(smokeRow().cells[1]).backgroundImage === 'none' &&
         getComputedStyle(smokeRow().querySelector('.row-actions')).backgroundImage.includes('linear-gradient('),
-      'Selected rows keep continuous bands with a highlighted sticky action cell');
+      'Selected rows keep the wash continuous across the sticky action cell');
       smokeRow().querySelector('[data-select-task]').click();
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       smokeRow().querySelector('[data-mark-task]').click();

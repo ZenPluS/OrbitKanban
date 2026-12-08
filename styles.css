@@ -1113,11 +1113,14 @@ input[type=radio]:where(:not([class*="fui-"])) {
   font-size: var(--fontSizeBase200, calc(12px * var(--fs)));
   white-space: nowrap;
 }
+/* Highlight wash: TaskPresenter.highlightStyle spreads the tints over an image 1.5 times the visible width of the task table, with
+   a flat quarter beyond each side. TaskTable measures that width and the left edge of the table on screen (--wash-view and
+   --wash-left), and the image stays fixed to the window there: every color remains in view while the rows scroll sideways, and
+   pinned and action cells continue the wash of their row. The tints only change from left to right, so scrolling up and down
+   shows no movement. */
 .activity-table tr.marked {
-  background: var(--mark-background) border-box;
-}
-.activity-table tr.marked:hover {
-  background: var(--mark-background) border-box;
+  --mark-wash: var(--mark-background) calc(var(--wash-left, 0px) - var(--wash-view, 100vw) / 4) 0 / calc(var(--wash-view, 100vw) * 1.5) 100% no-repeat fixed border-box;
+  background: var(--mark-wash);
 }
 .activity-table tr.marked td:first-child {
   box-shadow: inset 4px 0 var(--mark);
@@ -1156,11 +1159,9 @@ input[type=radio]:where(:not([class*="fui-"])) {
 .activity-table tr.highlighted:hover td.row-actions {
   background: color-mix(in srgb, var(--row-color) 12%, var(--surface));
 }
-.activity-table tr.marked td.row-actions {
-  background: var(--mark-background) border-box, var(--surface);
-}
+.activity-table tr.marked td.row-actions,
 .activity-table tr.marked:hover td.row-actions {
-  background: var(--mark-background) border-box, var(--surface);
+  background: var(--mark-wash), var(--surface);
 }
 .mark-button {
   display: inline-flex;
@@ -1420,13 +1421,13 @@ button.reference-chip:focus-visible {
 }
 .activity-table tr.marked td.pinned-column,
 .activity-table tr.marked:hover td.pinned-column {
-  background: var(--mark-background) border-box, var(--surface);
+  background: var(--mark-wash), var(--surface);
 }
 .activity-table tbody tr.selected td.pinned-column {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
 }
 .activity-table tbody tr.selected.marked td.pinned-column {
-  background: var(--mark-background) border-box, color-mix(in srgb, var(--accent) 9%, var(--surface));
+  background: var(--mark-wash), color-mix(in srgb, var(--accent) 9%, var(--surface));
 }
 .column-editor {
   gap: 4px;
@@ -2131,13 +2132,13 @@ tr.duplicate-row td:last-child {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
 }
 .activity-table tbody tr.selected.marked {
-  background: var(--mark-background) border-box, color-mix(in srgb, var(--accent) 9%, var(--surface));
+  background: var(--mark-wash), color-mix(in srgb, var(--accent) 9%, var(--surface));
 }
 .activity-table tbody tr.selected.marked td {
   background: transparent;
 }
 .activity-table tbody tr.selected.marked td.row-actions {
-  background: var(--mark-background) border-box, color-mix(in srgb, var(--accent) 9%, var(--surface));
+  background: var(--mark-wash), color-mix(in srgb, var(--accent) 9%, var(--surface));
 }
 .table-footer.has-selection {
   background: color-mix(in srgb, var(--accent) 7%, transparent);

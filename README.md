@@ -299,7 +299,7 @@ The round button at the end of a row hides the task **from the task list only**,
 There are two independent ways to make rows stand out:
 
 - **Status highlight (automatic).** The ★ next to a status highlights every task in that status.
-- **Highlighters (manual).** These are named colors, up to 16 per organization, such as *Attention*, *Blocking* or *Ready*. A task can have several: the row displays horizontal color bands for each color and also its automatic status color, if enabled. The bands belong to the row, so scrolling does not slide a pattern behind the text, including pinned columns and row actions. You can apply them in any of these ways:
+- **Highlighters (manual).** These are named colors, up to 16 per organization, such as *Attention*, *Blocking* or *Ready*. A task can have several: the row shows a soft, semi-transparent gradient in which each color, followed by the automatic status color if enabled, keeps a solid area and blends gently into the next from left to right; a single color is an even tint. The gradient spans the visible part of the table, so every color stays in view while the list scrolls sideways, and pinned columns and row actions continue it without seams. The colors only change from left to right, so scrolling up and down does not slide a pattern behind the text. You can apply them in any of these ways:
   - pick a color in the **Highlighter** bar and click rows to toggle that color (**Eraser** removes all manual colors; `Esc` stops highlighting);
   - use the ● menu at the end of a row to toggle individual colors or clear them all;
   - choose multiple colors in the **Highlight** field in the task editor.
@@ -865,6 +865,7 @@ When publishing, the script refuses to reuse a tagged version for different sour
 
 | Version | Changes |
 | --- | --- |
+| **4.4.2** | Rows with several highlights show a soft, semi-transparent gradient instead of hard horizontal bands: each color keeps its own area across the visible table, stays in view during horizontal scrolling and continues under pinned columns and row actions; the automatic status color follows the manual ones |
 | **4.4.1** | Build toolchain security updates: cross-spawn 7.1.2 and tar 7.5.24 close the critical and the fixable npm audit advisories of the packaging tools; the app itself still has no vulnerable runtime dependencies |
 | **4.4.0** | Lists, boards and the sidebar use Fluent UI 9: the organization switcher, column filter bar, issue, view, group, to-do, guide and milestone actions, search boxes and to-do checklists are Fluent controls with the Orbit themes; table selection boxes and column sort and filter buttons are drawn like Fluent checkboxes and subtle buttons without slowing down long tables |
 | **4.3.0** | Every settings tab and the form designer use Fluent UI 9 fields, drop-downs, switches, checkboxes and buttons with the Orbit themes; the logo crop, text-size presets, label counters, tag list spacing and the update section separator are aligned in light and dark themes. Updated Italian translations |

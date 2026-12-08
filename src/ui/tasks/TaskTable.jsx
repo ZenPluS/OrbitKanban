@@ -15,9 +15,16 @@ function SortIndicator({ sort }) {
   return <span><Icon name={current.direction === 'asc' ? 'arrow-up' : 'arrow-down'} />{app.state.sort.length > 1 ? app.state.sort.indexOf(current) + 1 : null}</span>;
 }
 
+// The highlight wash of marked rows is fixed to the window over the visible part of the table (styles.css). Container units
+// would include the vertical scrollbar, so the width is measured; rewriting unchanged values would restyle every marked row.
+const placeWash = scroll => {
+  const values = { '--wash-left': `${scroll.getBoundingClientRect().left + scroll.clientLeft}px`, '--wash-view': `${scroll.clientWidth}px` };
+  for (const [name, value] of Object.entries(values)) if (scroll.style.getPropertyValue(name) !== value) scroll.style.setProperty(name, value);
+};
+
 // view holds the columns of the last full redraw; the 'task-rows' region filters and sorts again, 'task-table' redraws selection and colors.
 export function TaskTable({ view }) {
-  const app = useApp(), { t, fill, ui } = useText(), { state } = app, table = useRef(null), body = useRef(null), all = useRef(null);
+  const app = useApp(), { t, fill, ui } = useText(), { state } = app, scroll = useRef(null), table = useRef(null), body = useRef(null), all = useRef(null);
   const rowsVersion = useRegion('task-rows');
   useRegion('task-table');
   const order = useMemo(() => {
@@ -39,11 +46,19 @@ export function TaskTable({ view }) {
     all.current.indeterminate = shown > 0 && shown < tasks.length;
     for (const box of body.current.querySelectorAll('input[data-select-task]')) box.checked = selected.has(box.dataset.selectTask);
     app.pinnedColumns.measure(table.current, view.pins);
+    placeWash(scroll.current);
     const ids = tasks.map(task => task.id);
     if (view.reorderable) app.sortable.sortable(body.current, 'tr[data-task-row]', (from, to) => app.taskRows.moveTask(ids, from, to), true);
     else body.current.onkeydown = body.current.onpointerdown = null;
   });
   useLayoutEffect(() => { app.attachments.refreshCounts(); }, [list]);
+  // Folding the sidebar, resizing the window or a vertical scrollbar appearing resize the table and usually move it too;
+  // when the list slides with the sidebar, the size changes first and Sidebar redraws the table once the slide ends.
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => placeWash(scroll.current));
+    observer.observe(scroll.current);
+    return () => observer.disconnect();
+  }, []);
   // While a highlighter is active, a click anywhere on a row colors it instead of opening links or the task.
   const paint = event => {
     const row = state.highlighter && event.target.closest('tr[data-task-row]');
@@ -58,7 +73,7 @@ export function TaskTable({ view }) {
   };
   return (
     <>
-      <div className="table-scroll">
+      <div ref={scroll} className="table-scroll">
         <table ref={table} className={classes('activity-table', view.marking && state.highlighter && 'painting', view.pins.length > 0 && 'has-pinned-columns')} style={view.marking ? { '--paint': active ? active.color : 'var(--muted)' } : undefined}>
           <thead>
             <tr>

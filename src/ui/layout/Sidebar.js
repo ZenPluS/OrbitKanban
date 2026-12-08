@@ -34,7 +34,11 @@ export class Sidebar extends Component {
       // Reflow once; the desktop title bar stays fixed while the sidebar remains clipped.
       const motion = { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
       if (this.state.data.settings.sidebarPosition !== 'right' && !this.app.themePainter.customTitleBar()) {
-        this.sidebarAnimations.push(main.animate([{ transform: `translateX(${previousLeft - nextLeft}px)` }, { transform: 'translateX(0)' }], motion));
+        const slide = main.animate([{ transform: `translateX(${previousLeft - nextLeft}px)` }, { transform: 'translateX(0)' }], motion);
+        this.sidebarAnimations.push(slide);
+        // The task table anchors its highlight wash where it sits on screen; while main slides it measures the old place.
+        const settle = () => this.app.view.refresh('task-table');
+        slide.finished.then(settle, settle);
       }
       if (!this.sidebarCollapsed) {
         const right = this.state.data.settings.sidebarPosition === 'right';
