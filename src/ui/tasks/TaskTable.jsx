@@ -1,5 +1,6 @@
 // Task table: sortable headings, the filtered rows, selection and the footer with the bulk actions.
 import { useLayoutEffect, useMemo, useRef } from 'react';
+import { Button } from '@fluentui/react-components';
 import { IssueMatcher } from '../shared.js';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
@@ -90,9 +91,9 @@ export function TaskTable({ view }) {
         <span id="footer-hint" hidden={selected.size > 0}>{t("Shift + click a column for multi-column sorting")}</span>
         <div className="bulk-bar" id="bulk-bar" role="toolbar" aria-label={t("Actions on the selected tasks")} hidden={!selected.size}>
           <strong id="bulk-count">{selected.size ? fill("{0} selected", selected.size) + (outside ? ` · ${fill("{0} not visible with the current filters", outside)}` : '') : ''}</strong>
-          <button type="button" className="button small primary" id="bulk-edit" onClick={() => app.bulkEdit.bulkDialog([...state.selectedTasks])}><Icon name="edit" />{t("Bulk edit…")}</button>
-          <button type="button" className="button small" id="bulk-excel" onClick={() => app.excel.excelDialog({ scope: 'selected' })}><Icon name="excel" />{t("Export to Excel")}</button>
-          <button type="button" className="button small subtle" id="bulk-clear" onClick={() => app.taskRows.clearSelection()}>{t("Deselect")}</button>
+          <Button size="small" appearance="primary" id="bulk-edit" icon={<Icon name="edit" />} onClick={() => app.bulkEdit.bulkDialog([...state.selectedTasks])}>{t("Bulk edit…")}</Button>
+          <Button size="small" id="bulk-excel" icon={<Icon name="excel" />} onClick={() => app.excel.excelDialog({ scope: 'selected' })}>{t("Export to Excel")}</Button>
+          <Button size="small" appearance="subtle" id="bulk-clear" onClick={() => app.taskRows.clearSelection()}>{t("Deselect")}</Button>
         </div>
       </div>
     </>

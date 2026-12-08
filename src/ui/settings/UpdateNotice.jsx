@@ -1,4 +1,5 @@
 // Notice of a detected app update above the views, until it is dismissed for that version.
+import { Button } from '@fluentui/react-components';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 
@@ -19,8 +20,8 @@ export function UpdateNotice() {
         <strong id="update-notice-title">{fill("Update available: v{0}", version)}</strong>
         <span id="update-notice-message">{t(MESSAGES[phase] || "Open App & updates to download it. Installation always requires your confirmation.")}</span>
       </div>
-      <button type="button" className="button primary" id="update-notice-open" onClick={updates.openUpdates}>{t("View update")}</button>
-      <button type="button" className="icon-button" id="update-notice-dismiss" aria-label={t("Dismiss update notification")} onClick={updates.dismissUpdate}><Icon name="close" /></button>
+      <Button appearance="primary" id="update-notice-open" onClick={updates.openUpdates}>{t("View update")}</Button>
+      <Button appearance="subtle" id="update-notice-dismiss" aria-label={t("Dismiss update notification")} title={t("Dismiss update notification")} icon={<Icon name="close" />} onClick={updates.dismissUpdate} />
     </section>
   );
 }

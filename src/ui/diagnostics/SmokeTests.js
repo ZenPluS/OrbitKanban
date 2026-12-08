@@ -40,10 +40,15 @@ export class SmokeTests extends Component {
       };
       // Drop handler of a dropzone, set as a DOM property or by React.
       const dropHandler = element => element && (element.ondrop || element[Object.keys(element).find(key => key.startsWith('__reactProps$'))]?.onDrop);
+      // Popups drawn in a portal keep their own fixed, painted box instead of dissolving into the page.
+      const ownSurface = element => {
+        const style = getComputedStyle(element);
+        return style.display !== 'contents' && style.position === 'fixed' && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && element.getBoundingClientRect().width > 0;
+      };
       const attachmentErrorIsForeground = () => {
         const toast = this.$('#toast');
         return toast.parentElement === this.$('#modal') && toast.classList.contains('visible') && toast.classList.contains('error') &&
-          getComputedStyle(toast).position === 'fixed' && Number(getComputedStyle(toast).zIndex) >= 20;
+          ownSurface(toast) && Number(getComputedStyle(toast).zIndex) >= 20;
       };
       const pointer = (target, type, x, y) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: 7, isPrimary: true, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1 }));
       // Presses on grip, drags it over the upper or lower half of target (depending on the direction) and drops it, or presses Esc.
@@ -658,7 +663,7 @@ export class SmokeTests extends Component {
         check(button.tagName === 'BUTTON' && !document.querySelector('input[type="color"]') && document.querySelectorAll('.theme-colors .color-control').length === 4, 'Labels and all four theme roles use themed controls instead of native color pickers');
         button.click();
         const bounds = this.$('#color-picker').getBoundingClientRect();
-        check(this.$('#color-picker').matches(':popover-open') && document.activeElement === this.$('#color-hex') && button.getAttribute('aria-expanded') === 'true' && bounds.left >= 8 && bounds.right <= innerWidth - 7 && bounds.top >= 8 && bounds.bottom <= innerHeight - 7, 'Color picker opens above clipping containers, fits the viewport and focuses HEX');
+        check(this.$('#color-picker').matches(':popover-open') && ownSurface(this.$('#color-picker')) && document.activeElement === this.$('#color-hex') && button.getAttribute('aria-expanded') === 'true' && bounds.left >= 8 && bounds.right <= innerWidth - 7 && bounds.top >= 8 && bounds.bottom <= innerHeight - 7, 'Color picker opens above clipping containers, fits the viewport and focuses HEX');
         enterColor('#xyz');
         check(this.$('#color-hex').getAttribute('aria-invalid') === 'true' && !this.$('#color-error').hidden && this.$('#color-picker [type="submit"]').disabled && button.value === initial, 'Invalid HEX displays an error and cannot modify or apply a color');
         this.$('#color-picker').requestSubmit();
@@ -1621,7 +1626,7 @@ export class SmokeTests extends Component {
       this.state.view = 0; this.app.shell.render();
       check(this.$('.activity-table th[data-column="tags"] .column-heading > span').textContent === 'Tags' && !this.$('.activity-table th[data-column="tags"] [data-sort]') && this.$('.activity-table th[data-column="tags"] [data-filter-column]'), "Tags column is visible and filterable but not sortable as multi-value text");
       smokeRow().querySelector('.task-tags-button').click();
-      check(this.$('#tag-menu') && !this.$('#modal').open && document.querySelectorAll('.tag-choice').length === this.state.data.settings.tags.length && !this.$('.tag-choice b') && document.activeElement?.name === 'tagIds', "Tags column opens the multiselect dropdown without the task editor and safely displays text");
+      check(this.$('#tag-menu') && ownSurface(this.$('#tag-menu')) && !this.$('#modal').open && document.querySelectorAll('.tag-choice').length === this.state.data.settings.tags.length && !this.$('.tag-choice b') && document.activeElement?.name === 'tagIds', "Tags column opens the multiselect dropdown without the task editor and safely displays text");
       document.querySelector(`.tag-choice input[value="${tagOne}"]`).click();
       document.querySelector(`.tag-choice input[value="${tagTwo}"]`).click();
       this.$('#tag-menu').requestSubmit();
@@ -1794,7 +1799,7 @@ export class SmokeTests extends Component {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       check(this.state.highlighter === '' && !this.$('.activity-table').classList.contains('painting') && !this.$('.highlighter-bar').classList.contains('active'), 'Escape exits highlighter mode');
       smokeRow().querySelector('[data-mark-task]').click();
-      check(this.$('#mark-menu') && document.querySelectorAll('#mark-menu [data-mark-choice]').length === this.app.presenter.highlightsOf().length + 1 && smokeRow().querySelector('[data-mark-task]').getAttribute('aria-expanded') === 'true' && document.activeElement.closest('#mark-menu'), 'Highlight menu opens from the dot at the end of the row');
+      check(this.$('#mark-menu') && ownSurface(this.$('#mark-menu')) && document.querySelectorAll('#mark-menu [data-mark-choice]').length === this.app.presenter.highlightsOf().length + 1 && smokeRow().querySelector('[data-mark-task]').getAttribute('aria-expanded') === 'true' && document.activeElement.closest('#mark-menu'), 'Highlight menu opens from the dot at the end of the row');
       this.$('#mark-menu').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       check(!this.$('#mark-menu') && document.activeElement === smokeRow().querySelector('[data-mark-task]'), 'Escape closes the menu and restores focus to the dot');
       smokeRow().querySelector('[data-mark-task]').click();
@@ -2265,7 +2270,16 @@ export class SmokeTests extends Component {
         this.app.updates.adoptUpdateState({ ...testState, phase: 'available' });
         check(visible('#update-download') && !this.$('#update-download').disabled && !visible('#update-install') && this.$('#update-install').disabled && !this.$('#update-check').disabled, 'Available update offers download but not install');
         check(visible('#update-notice') && visible('#update-badge') && this.$('#update-notice-title').textContent.includes('99.0.0') && this.$('#update-notice .update-notice-copy').getAttribute('role') === 'status', 'Detected updates display a persistent accessible notification and a top-bar badge');
-        check(parseFloat(getComputedStyle(this.$('#update-notice')).borderLeftWidth) >= 4 && this.$('#update-notice-open').classList.contains('primary') && this.$('#update-badge .update-badge-label').textContent.includes('99.0.0'), 'Update alerts have an accent border, a primary action and a labeled version badge');
+        const brandOf = element => {
+          const probe = document.createElement('i');
+          probe.style.color = 'var(--colorBrandBackground)';
+          element.after(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        };
+        const noticeAction = this.$('#update-notice-open');
+        check(parseFloat(getComputedStyle(this.$('#update-notice')).borderLeftWidth) >= 4 && getComputedStyle(noticeAction).backgroundColor === brandOf(noticeAction) && this.$('#update-badge .update-badge-label').textContent.includes('99.0.0'), 'Update alerts have an accent border, a primary action and a labeled version badge');
         this.state.view = 0; this.app.shell.render();
         check(visible('#update-notice') && visible('#update-badge'), 'Update notifications remain visible outside settings and across view changes');
         this.$('#update-notice-dismiss').click();
@@ -2296,11 +2310,7 @@ export class SmokeTests extends Component {
             return new Promise((_resolve, reject) => { rejectInstall = reject; });
           } };
           this.$('#update-install').click(); await tick();
-          const installAction = this.$('#confirm-action'), brandProbe = document.createElement('i');
-          brandProbe.style.color = 'var(--colorBrandBackground)';
-          installAction.after(brandProbe);
-          const brandColor = getComputedStyle(brandProbe).color;
-          brandProbe.remove();
+          const installAction = this.$('#confirm-action'), brandColor = brandOf(installAction);
           check(this.$('#modal').open && !installAction.matches('[data-tone="danger"]') && getComputedStyle(installAction).backgroundColor === brandColor && this.$('.confirm-message').textContent === this.t("OrbitKanban and browser access will close. Saved data will be backed up and kept. Save any open editors in browser tabs before continuing."), 'Install confirmation uses the themed app dialog with a restart action and data safety warning');
           this.$('#modal [data-close]').click();
           check(!installs, 'Canceling the themed confirmation never starts the installer');

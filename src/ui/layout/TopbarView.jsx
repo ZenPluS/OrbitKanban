@@ -1,6 +1,7 @@
 // Top bar: sidebar toggle, breadcrumb, update badge, search, undo/redo and save status.
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 import { UpdateBadge } from '../settings/UpdateBadge.jsx';
 import { HistoryButtons } from '../workspace/HistoryButtons.jsx';
 import { SaveStatus } from '../workspace/SaveStatus.jsx';
@@ -19,9 +20,9 @@ export function TopbarView() {
       </div>
       <div className="topbar-right">
         <UpdateBadge />
-        <button type="button" className="button subtle topbar-tool global-search-button" id="global-search" title={state.data ? t("Search OrbitKanban (Ctrl+K)") : undefined} onClick={app.toolbar.openGlobalSearch}>
-          <Icon name="search" /><span id="global-search-label">{t("Search")}</span><kbd>Ctrl K</kbd>
-        </button>
+        <BarButton appearance="subtle" className="global-search-button" id="global-search" title={state.data ? t("Search OrbitKanban (Ctrl+K)") : undefined} icon={<Icon name="search" />} onClick={app.toolbar.openGlobalSearch}>
+          <span id="global-search-label">{t("Search")}</span><kbd>Ctrl K</kbd>
+        </BarButton>
         <HistoryButtons />
         <SaveStatus />
         <span className="avatar">ME</span>

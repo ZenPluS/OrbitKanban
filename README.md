@@ -865,6 +865,7 @@ When publishing, the script refuses to reuse a tagged version for different sour
 
 | Version | Changes |
 | --- | --- |
+| **4.2.0** | Top bar, page headings, list toolbars, the bulk-action bar and the highlighter use Fluent UI 9 buttons, search boxes, drop-downs and checkboxes; the highlight menu, tag menu, color picker and notifications are drawn as Fluent surfaces with the Orbit theme tokens, and keyboard focus rings stay inside their chips |
 | **4.1.0** | Dialogs and editors use Fluent UI 9 fields, menus, checkboxes and buttons with the Orbit themes, 15 px text and soft corners; the bulk editor follows the task editor layout with clear "Unchanged" summaries; column date filters offer "No limit"; the unsaved settings prompt no longer speaks of switching organization when opening search, organization settings or updates; the update restart window uses its full width. Updated Italian translations |
 | **4.0.1** | Add a Fluent UI 9 provider and Orbit theme/typography bridge as the foundation for incremental migration; retain existing controls, saved theme data and Orbit icons. Translate the built-in "Release date" label into Italian |
 | **4.0.0** | Interface rewritten in React 19: pages, lists, settings, dialogs, task and issue editors, popovers and the form designer are now components with the same markup, styles, shortcuts and behavior. Saved data, backups, themes and the icon, theme and language repositories are unchanged and fully compatible |

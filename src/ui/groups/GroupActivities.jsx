@@ -1,6 +1,7 @@
 // Group activities page: search and cards with the description, progress and tasks of every group.
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 import { PageHeading } from '../kit/PageHeading.jsx';
 import { GroupCard } from './GroupCard.jsx';
 
@@ -14,7 +15,7 @@ export function GroupActivities() {
     <>
       <PageHeading title={app.sections.title('groups')} subtitle="Collect related tasks under a name and a description, and follow their progress together.">
         <span className="view-label">{app.plural(groups.length, 'group')}</span>
-        <button type="button" className="button primary" id="new-group" onClick={() => app.groupEditor.groupDialog()}><Icon name="plus" />{t("New group")}</button>
+        <BarButton appearance="primary" id="new-group" icon={<Icon name="plus" />} onClick={() => app.groupEditor.groupDialog()}>{t("New group")}</BarButton>
       </PageHeading>
       <div id="groups-page">
         <label className="group-search"><span aria-hidden="true"><Icon name="search" /></span><input id="group-search" type="search" autoComplete="off" value={page.query} placeholder={t("Search groups and their tasks…")} aria-label={t("Search groups and their tasks…")} onChange={search} /></label>

@@ -2,6 +2,7 @@
 import { Fragment } from 'react';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
+import { BarButton } from '../kit/BarButton.jsx';
 import { PageHeading } from '../kit/PageHeading.jsx';
 import { TodoCard } from './TodoCard.jsx';
 
@@ -13,7 +14,7 @@ export function TodoBoard() {
   return (
     <>
       <PageHeading title={app.sections.title('todos')} subtitle="Keep notes and checklists together in this organization.">
-        <button type="button" className="button primary" id="new-todo" onClick={() => page.edit()}><Icon name="plus" />{t("New card")}</button>
+        <BarButton appearance="primary" id="new-todo" icon={<Icon name="plus" />} onClick={() => page.edit()}>{t("New card")}</BarButton>
       </PageHeading>
       <div id="todo-page">
         <label className="group-search"><span aria-hidden="true"><Icon name="search" /></span><input id="todo-search" type="search" autoComplete="off" value={page.query} placeholder={t("Search cards…")} aria-label={t("Search cards…")} onChange={search} /></label>

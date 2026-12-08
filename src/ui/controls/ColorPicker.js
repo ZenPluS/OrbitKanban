@@ -36,11 +36,9 @@ export class ColorPicker extends Component {
     if (same) return;
     const settings = this.state.view === 4 && this.state.settingsDraft ? this.state.settingsDraft : this.state.data.settings;
     const initial = button.value, theme = settings.themes.find(theme => theme.id === settings.themeId) || settings.themes[0];
-    // Keep the picker legible while previewing potentially low-contrast theme colors.
-    const style = getComputedStyle(document.documentElement);
-    const themeColors = Object.fromEntries(['background', 'surface', 'text', 'accent', 'muted', 'border', 'on-accent'].map(name => [`--${name}`, style.getPropertyValue(`--${name}`)]));
+    // Keep the picker legible while previewing potentially low-contrast theme colors: it keeps the Fluent tokens of this moment.
     const swatches = [...new Set([theme.background, theme.surface, theme.text, theme.accent, ...this.app.optionLists.highlightPalette].map(color => color.toLowerCase()))];
-    const picker = this.picker = { key: ++this.#key, button, initial, container: button.closest('dialog') || document.body, hsv: ColorMath.hexToHsv(initial), text: '', invalid: false, themeColors, swatches, menu: null };
+    const picker = this.picker = { key: ++this.#key, button, initial, container: button.closest('dialog') || document.body, hsv: ColorMath.hexToHsv(initial), text: '', invalid: false, fluentTheme: this.app.themePainter.fluentTheme, swatches, menu: null };
     this.app.view.refresh('color-picker');
     picker.menu = document.getElementById('color-picker');
     this.#update();

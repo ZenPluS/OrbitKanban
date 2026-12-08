@@ -4,6 +4,7 @@ import { Common, TaskOrder } from '../shared.js';
 import { useApp, useText } from '../view/AppContext.js';
 import { Icon } from '../view/Icon.jsx';
 import { classes } from '../kit/classes.js';
+import { BarButton } from '../kit/BarButton.jsx';
 import { PageHeading } from '../kit/PageHeading.jsx';
 import { ViewChip } from '../kit/ViewChip.jsx';
 import { ExcelButton } from '../kit/ExcelButton.jsx';
@@ -34,7 +35,7 @@ function Timeline() {
         <ViewChip />
         <span className="view-label">{ui`${dates.filter(Boolean).length} milestones · ${tasks.length} tasks`}</span>
         {nextDate
-          ? <button type="button" className="button next-release-link" id="next-release-button" aria-controls="next-release-milestone" title={t("Go to next release")} onClick={app.milestones.revealNextMilestone}>{`${nextLabel} · ${presenter.formatDate(nextDate)}`}</button>
+          ? <BarButton className="next-release-link" id="next-release-button" aria-controls="next-release-milestone" title={t("Go to next release")} onClick={app.milestones.revealNextMilestone}>{`${nextLabel} · ${presenter.formatDate(nextDate)}`}</BarButton>
           : <span className="view-label next-release-empty">{t("No upcoming release")}</span>}
         <ExcelButton />
       </PageHeading>

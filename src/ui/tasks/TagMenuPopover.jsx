@@ -1,17 +1,25 @@
 // Popup menu of TagMenu: the tags of a task, the labels of a multiple-choice column or the tasks of a predecessor picker.
+// It is drawn in the body or in the open dialog, outside the Fluent provider's element of its area: the theme variables of that
+// area bring the Fluent tokens and type ramp to the popover surface and its controls.
 import { createPortal } from 'react-dom';
+import { Button, Checkbox } from '@fluentui/react-components';
 import { ColumnSchema } from '../shared.js';
 import { useApp, useRegion, useText } from '../view/AppContext.js';
+import { AreaScope } from '../kit/AreaScope.jsx';
 import { Pill } from '../kit/Pill.jsx';
+import { TextInput } from '../kit/TextInput.jsx';
+import { useThemeVariables } from '../kit/useThemeVariables.js';
 
 export function TagMenuPopover() {
   const app = useApp(), { menu } = app.tagMenu;
   useRegion('tag-menu');
-  return menu ? createPortal(<TagMenuForm key={menu.key} menu={menu} />, menu.container) : null;
+  if (!menu) return null;
+  const popover = createPortal(<TagMenuForm key={menu.key} menu={menu} />, menu.container);
+  return menu.container === document.body ? popover : <AreaScope area="dialogs">{popover}</AreaScope>;
 }
 
 function TagMenuForm({ menu }) {
-  const app = useApp(), { t } = useText(), controller = app.tagMenu, { custom, task } = menu;
+  const app = useApp(), { t } = useText(), controller = app.tagMenu, { custom, task } = menu, theme = useThemeVariables();
   const keyDown = event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); controller.closeTagMenu(true); }
     if (event.key === 'Tab') {
@@ -23,15 +31,19 @@ function TagMenuForm({ menu }) {
   };
   return (
     // data-task is the tags button's task id, "undefined" for the column pickers, as the menu always wrote it.
-    <form id="tag-menu" data-task={String(menu.id)} data-owner={menu.owner} role="dialog" aria-label={custom ? custom.field.name : t("Edit tags") + ': ' + task.code} onKeyDown={keyDown} onSubmit={app.notifier.action(event => controller.applyTagMenu(menu, event))}>
+    <form id="tag-menu" className={theme} data-task={String(menu.id)} data-owner={menu.owner} role="dialog" aria-label={custom ? custom.field.name : t("Edit tags") + ': ' + task.code} onKeyDown={keyDown} onSubmit={app.notifier.action(event => controller.applyTagMenu(menu, event))}>
       {custom?.options ? <ReferenceChoices menu={menu} /> : custom ? <LabelChoices menu={menu} /> : <TagChoices menu={menu} />}
-      <div className="tag-menu-actions"><button type="button" className="button small" data-cancel-tags="" onClick={() => controller.closeTagMenu(true)}>{t("Cancel")}</button><button type="submit" className="button small primary" disabled={menu.busy}>{t("Apply")}</button></div>
+      <div className="tag-menu-actions">
+        <Button size="small" data-cancel-tags="" onClick={() => controller.closeTagMenu(true)}>{t("Cancel")}</Button>
+        <Button size="small" appearance="primary" type="submit" disabled={menu.busy}>{t("Apply")}</Button>
+      </div>
     </form>
   );
 }
 
+// The checkbox stays a native input named tagIds inside Fluent's Checkbox: applyTagMenu reads the choices through FormData.
 const Choice = ({ option, menu }) => (
-  <label className="tag-choice"><input type="checkbox" name="tagIds" value={option.id} defaultChecked={menu.initial.has(option.id)} /><Pill name={option.name} color={option.color} extra="tag-pill" /></label>
+  <label className="tag-choice"><Checkbox name="tagIds" value={option.id} defaultChecked={menu.initial.has(option.id)} /><Pill name={option.name} color={option.color} extra="tag-pill" /></label>
 );
 
 function TagChoices({ menu }) {
@@ -62,13 +74,17 @@ function ReferenceChoices({ menu }) {
   return (
     <fieldset className="field full task-tags reference-menu">
       <legend>{custom.field.name}</legend>
-      <input type="search" className="reference-search" placeholder={searchLabel} aria-label={searchLabel} onInput={event => app.tagMenu.searchTagMenu(menu, event.currentTarget.value)} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} />
+      <TextInput type="search" className="reference-search-field" input={{ className: 'reference-search' }} placeholder={searchLabel} aria-label={searchLabel} onInput={event => app.tagMenu.searchTagMenu(menu, event.currentTarget.value)} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} />
       <div className="tag-options reference-options">
         {custom.options.length ? custom.options.map(option => {
           const search = String(option.search ?? '');
-          // option.html is trusted markup built by the picker's owner; the checkbox stays a plain element before it, read through FormData.
-          const html = `<input type="checkbox" name="tagIds" value="${app.esc(option.id)}" ${initial.has(option.id) ? 'checked' : ''}>${option.html}`;
-          return <label key={option.id} className="tag-choice" data-search={search} hidden={!words.every(word => search.includes(word))} dangerouslySetInnerHTML={{ __html: html }} />;
+          // option.html is trusted markup built by the picker's owner.
+          return (
+            <label key={option.id} className="tag-choice" data-search={search} hidden={!words.every(word => search.includes(word))}>
+              <Checkbox name="tagIds" value={option.id} defaultChecked={initial.has(option.id)} />
+              <span className="tag-choice-text" dangerouslySetInnerHTML={{ __html: option.html }} />
+            </label>
+          );
         }) : <p className="muted">{custom.emptyLabel || t("No other tasks available.")}</p>}
       </div>
     </fieldset>
